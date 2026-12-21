@@ -13,7 +13,7 @@ const mainLinks = [
 // Secondary pages shown inside the hamburger menu on BOTH desktop & mobile
 const extraLinks = [
     { name: "About Us", path: "/about" },
-    { name: "Clients", path: "/clients" },
+    { name: "Events", path: "/event-expo" },
     { name: "Awards", path: "/awards" },
     { name: "Contact Us", path: "/contact" },
 ];
@@ -108,8 +108,8 @@ export default function Navbar() {
             <div
                 onClick={() => setIsOpen(false)}
                 className={`fixed inset-0 z-50 bg-black/65 transition-opacity duration-300 ${isOpen
-                        ? "pointer-events-auto opacity-100"
-                        : "pointer-events-none opacity-0"
+                    ? "pointer-events-auto opacity-100"
+                    : "pointer-events-none opacity-0"
                     }`}
             />
 

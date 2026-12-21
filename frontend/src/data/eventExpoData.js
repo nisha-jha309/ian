@@ -1,233 +1,244 @@
-export const eventsExpoData = [
+import ipl1 from "../assets/images/events/ipl1.webp"
+import ipl2 from "../assets/images/events/ipl2.webp"
+import ipl3 from "../assets/images/events/ipl3.webp"
+import bmx1 from "../assets/images/events/bmx1.webp"
+import bmx2 from "../assets/images/events/bmx2.webp"
+import bmx3 from "../assets/images/events/bmx3.webp"
+import bmx4 from "../assets/images/events/bmx4.webp"
+import juice1 from "../assets/images/events/juice1.webp"
+import juice2 from "../assets/images/events/juice2.webp"
+import juice3 from "../assets/images/events/juice3.webp"
+import thumsup1 from "../assets/images/events/thumsup1.webp"
+import thumsup2 from "../assets/images/events/thumsup2.webp"
+import thumsup3 from "../assets/images/events/thumsup3.webp"
+import kumbh1 from "../assets/images/events/kumbh1.webp"
+import kumbh2 from "../assets/images/events/kumbh2.webp"
+import kumbh3 from "../assets/images/events/kumbh3.webp"
+import kumbh4 from "../assets/images/events/kumbh4.webp"
+import trucky1 from "../assets/images/events/trucky1.webp"
+import trucky2 from "../assets/images/events/trucky2.webp"
+import trucky3 from "../assets/images/events/trucky3.webp"
+import trucky4 from "../assets/images/events/trucky4.webp"
+import trucky5 from "../assets/images/events/trucky5.webp"
+export const eventsData = [
     {
-        id: 1,
-        title: "BRAND ROADSHOW & EXPERIENTIAL BUS",
-        subtitle: "MOBILE EXPERIENTIAL ACTIVATION",
-        galleryRows: [
+        id: "delhi-daredevil-ipl-road-show",
+        title: "DELHI DAREDEVIL\nIPL ROAD SHOW",
+        images: [
             {
-                layout: "full",
-                images: [{ src: "/events/event-1-hero.jpg", alt: "Branded Red Bus Exterior" }],
+                src: ipl1,
+                alt: "Coca-Cola Delhi Daredevils IPL Road Show Bus Exterior",
             },
             {
-                layout: "two-col",
-                images: [
-                    { src: "/events/event-1-interior.jpg", alt: "Experiential Bus Interior" },
-                    { src: "/events/event-1-side.jpg", alt: "Branded Bus Side View" },
-                ],
+                // Note: Ye ek hi combined image hai (Interior + Front Exterior collage)
+                src: ipl2,
+                alt: "Road Show Bus Interior and Front View",
             },
             {
-                layout: "two-col-dark",
-                images: [
-                    { src: "/events/event-1-night-1.jpg", alt: "Night Activation Crowd" },
-                    { src: "/events/event-1-night-2.jpg", alt: "Interactive Brand Zone" },
-                ],
+                // Note: Ye ek hi combined image hai with black background
+                src: ipl3,
+                alt: "Players and Fans at the Coca-Cola Activation",
+                wrapperClass: "bg-black p-4 md:p-8", // Dark frame jaisa aapke design mein hai
             },
         ],
-        impactHeading: "THE IMPACT",
-        impactRows: [
-            {
-                label: "Objective",
-                text: "Create a high-visibility mobile brand experience capable of engaging audiences across multiple cities and high-footfall hubs.",
-            },
-            {
-                label: "Execution",
-                text: "Designed and fabricated a custom double-zone experiential bus with interactive interiors, branded exteriors, and on-ground engagement teams.",
-            },
-            {
-                label: "Results",
-                stats: [
-                    { value: "25+", label: "Cities Covered" },
-                    { value: "1.5L+", label: "Direct Engagements" },
-                    { value: "100%", label: "On-Schedule Rollout" },
-                ],
-            },
-        ],
+        summary: {
+            details: [
+                {
+                    label: "Brief",
+                    text: "Replace this with your actual brief text for Delhi Daredevil IPL Road Show.",
+                },
+                {
+                    label: "Solution",
+                    text: "Replace this with your actual solution text describing the bus activation and fan engagement.",
+                },
+            ],
+            results: [
+                { value: "14", label: "Cities" },
+                { value: "5", label: "Weeks" },
+                { value: "30", label: "Days" },
+            ],
+        },
     },
     {
-        id: 2,
-        title: "OUTDOOR MUSIC & YOUTH FESTIVAL",
-        subtitle: "LARGE-SCALE LIVE EXPERIENCE",
-        galleryRows: [
+        id: "bmx-carnival",
+        title: "FIRST TIME IN INDIA\nBMX CARNIVAL",
+        images: [
             {
-                layout: "full",
-                images: [{ src: "/events/event-2-setup.jpg", alt: "Daytime Venue Setup" }],
+                src: bmx1,
+                alt: "BMX Carnival Outdoor Ramp and Stage Setup",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-2-stage.jpg", alt: "Evening Festival Stage" }],
+                src: bmx2,
+                alt: "BMX Rider Performing Stunt with Fireworks",
             },
             {
-                layout: "two-col",
-                images: [
-                    { src: "/events/event-2-crowd-1.jpg", alt: "Live Performance" },
-                    { src: "/events/event-2-crowd-2.jpg", alt: "Audience Energy" },
-                ],
+                // Single combined image of night stunts
+                src: bmx3,
+                alt: "BMX Night Stunts Collage",
+                wrapperClass: "bg-white p-3 md:p-6",
             },
             {
-                layout: "two-col",
-                images: [
-                    { src: "/events/event-2-zone-1.jpg", alt: "Interactive Brand Booth" },
-                    { src: "/events/event-2-zone-2.jpg", alt: "Main Stage Branding" },
-                ],
+                // Single combined image of Thums Up Thunder Wheels
+                src: bmx4,
+                alt: "Thums Up Thunder Wheels Carnival",
+                wrapperClass: "bg-white px-3 pb-3 md:px-6 md:pb-6",
             },
         ],
-        impactHeading: "THE IMPACT",
-        impactRows: [
-            {
-                label: "Challenge",
-                text: "Transform an open-air venue into an immersive festival ground with seamless crowd flow, high-impact stage production, and brand zones.",
-            },
-            {
-                label: "Execution",
-                text: "Delivered end-to-end venue architecture, concert-grade audio-visuals, artist management, and interactive consumer touchpoints.",
-            },
-            {
-                label: "Outcome",
-                text: "Packed attendance throughout the festival with strong social media amplification and memorable brand affinity.",
-            },
-        ],
+        summary: {
+            details: [
+                {
+                    label: "Brief",
+                    text: "Replace this with your actual brief text for the BMX Carnival.",
+                },
+                {
+                    label: "Solution",
+                    text: "Replace this with your actual solution text covering the stunt arena and crowd experience.",
+                },
+            ],
+            results: [
+                { value: "7", label: "Cities Covered" },
+                { value: "5", label: "Shows Performed" },
+            ],
+        },
     },
     {
-        id: 3,
-        title: "NATIONAL DEALER & PARTNER CONCLAVE",
-        subtitle: "CORPORATE CONVENTION & AWARDS",
-        galleryRows: [
+        id: "coke-juicy-fanta-launch",
+        title: "COKE JUICY+, FANTA+,\nAPPLE SPARKLE LAUNCH",
+        images: [
             {
-                layout: "full",
-                images: [{ src: "/events/event-3-stage.jpg", alt: "Main LED Stage" }],
+                src: juice1,
+                alt: "Team on Stage for Sprite Launch",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-3-auditorium.jpg", alt: "Auditorium Keynote" }],
+                src: juice2,
+                alt: "Fanta Juicy and Apple Sparkle Main Stage",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-3-awards.jpg", alt: "Award Felicitation" }],
-            },
-        ],
-        impactHeading: "THE IMPACT",
-        impactRows: [
-            {
-                label: "Scope",
-                text: "Full-scale production for a national partner meet including widescreen LED stage design, content visuals, and awards choreography.",
-            },
-            {
-                label: "Experience",
-                text: "Curated seamless hospitality, keynote presentations, and recognition ceremonies for top-performing partners nationwide.",
-            },
-            {
-                label: "Highlights",
-                stats: [
-                    { value: "1,200+", label: "Delegates" },
-                    { value: "40ft", label: "Curved LED Wall" },
-                    { value: "50+", label: "Awards Presented" },
-                ],
+                src: juice3,
+                alt: "Team Holding New Product Launch Props",
             },
         ],
+        summary: {
+            details: [
+                {
+                    label: "Brief",
+                    text: "Replace this with your actual brief text for the multi-product beverage launch.",
+                },
+                {
+                    label: "Solution",
+                    text: "Replace this with your actual solution text for the launch event and retail showcase.",
+                },
+            ],
+            results: [
+                { value: "6", label: "Cities Launch" },
+                { value: "3", label: "Brands Launched" },
+                { value: "3", label: "Months Campaign" },
+            ],
+        },
     },
     {
-        id: 4,
-        title: "FLAGSHIP PRODUCT LAUNCH & GALA",
-        subtitle: "IMMERSIVE LAUNCH PRODUCTION",
-        galleryRows: [
+        id: "thums-up-charged-launch",
+        title: "THUMS UP\nCHARGED LAUNCH",
+        images: [
             {
-                layout: "full",
-                images: [{ src: "/events/event-4-tunnel.jpg", alt: "Neon Entry Tunnel" }],
+                src: thumsup1,
+                alt: "Thums Up Charged Lightning Entry Tunnel",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-4-launch.jpg", alt: "Main Reveal Stage" }],
+                src: thumsup2,
+                alt: "Thums Up Charged Main Stage",
             },
             {
-                layout: "three-col",
-                images: [
-                    { src: "/events/event-4-grid-1.jpg", alt: "Stage Performance" },
-                    { src: "/events/event-4-grid-2.jpg", alt: "Product Reveal" },
-                    { src: "/events/event-4-grid-3.jpg", alt: "Venue Lighting" },
-                ],
+                // Single combined image (3-part horizontal collage)
+                src: thumsup3,
+                alt: "Thums Up Charged Photo Booth and Experience Zone",
+                wrapperClass: "bg-white p-3 md:p-5",
             },
         ],
-        impactHeading: "THE IMPACT",
-        impactRows: [
-            {
-                label: "Concept",
-                text: "Built a high-voltage visual theme starting from an illuminated entrance tunnel leading into a synchronized lighting and stage reveal.",
-            },
-            {
-                label: "Delivery",
-                text: "Managed technical direction, custom motion graphics, live entertainment, and media coverage under one unified production team.",
-            },
-        ],
+        summary: {
+            details: [
+                {
+                    label: "Brief",
+                    text: "Replace this with your actual brief text for Thums Up Charged Launch.",
+                },
+                {
+                    label: "Solution",
+                    text: "Replace this with your actual solution text for the thunder-themed stage and entry tunnel.",
+                },
+            ],
+            results: [], // Empty array kyunki is section mein results nahi dikh rahe
+        },
     },
     {
-        id: 5,
-        title: "MEGA CONGREGATION & OUTDOOR BRANDING",
-        subtitle: "MASS-SCALE ON-GROUND VISIBILITY",
-        galleryRows: [
+        id: "kumbh-mela-2019",
+        title: "KUMBH MELA\n2019",
+        images: [
             {
-                layout: "full",
-                images: [{ src: "/events/event-5-day.jpg", alt: "Daytime Crowd & Signage" }],
+                src: kumbh1,
+                alt: "Coca-Cola Branding on Poles at Kumbh Mela",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-5-night.jpg", alt: "Illuminated Tower at Dusk" }],
+                src: kumbh2,
+                alt: "Illuminated Watchtower Branding at Night",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-5-river.jpg", alt: "Waterfront Branding" }],
+                src: kumbh3,
+                alt: "Branded Boats at Kumbh Mela Ghat",
             },
             {
-                layout: "two-col",
-                images: [
-                    { src: "/events/event-5-pillar-1.jpg", alt: "Illuminated Pillar 1" },
-                    { src: "/events/event-5-pillar-2.jpg", alt: "Illuminated Pillar 2" },
-                ],
+                // Single combined image of night pyramid branding
+                src: kumbh4,
+                alt: "Kumbh Mela Branding Pillars at Night",
+                wrapperClass: "bg-white p-3 md:p-5",
             },
         ],
-        impactHeading: "THE IMPACT",
-        impactRows: [
-            {
-                label: "Scale & Reach",
-                text: "Executed high-visibility outdoor towers, directional signage, waterfront installations, and illuminated branding across one of India's largest mass gatherings—reaching millions of visitors daily.",
-            },
-        ],
+        summary: {
+            details: [
+                {
+                    label: "Branding\nRights",
+                    text: "Replace this with your actual branding rights and execution details for Kumbh Mela 2019.",
+                },
+            ],
+            results: [],
+        },
     },
     {
-        id: 6,
-        title: "CULTURAL & HERITAGE FESTIVAL",
-        subtitle: "ARTS, STAGE & TRADITIONAL SHOWCASE",
-        galleryRows: [
+        id: "launch-of-truck-tyres",
+        title: "LAUNCH OF\nTRUCK TYRES",
+        images: [
             {
-                layout: "full",
-                images: [{ src: "/events/event-6-grand.jpg", alt: "Grand Heritage Stage" }],
+                src: trucky1,
+                alt: "Continental Truck Tyres Main Stage",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-6-dance.jpg", alt: "Traditional Dance Performance" }],
+                src: trucky2,
+                alt: "Bhangra and Cultural Performance on Ramp",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-6-pavilion.jpg", alt: "Decorated Cultural Pavilion" }],
+                src: trucky3,
+                alt: "Truck-Themed Photo Booth Setup",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-6-vocalist.jpg", alt: "Classical Vocal Performance" }],
+                src: trucky4,
+                alt: "Keynote Speaker at the Launch Event",
             },
             {
-                layout: "full",
-                images: [{ src: "/events/event-6-finale.jpg", alt: "Grand Finale Stage" }],
-            },
-        ],
-        impactHeading: "THE IMPACT",
-        impactRows: [
-            {
-                label: "Curation",
-                text: "Blended traditional architecture, curated folk and classical performances, and atmospheric lighting into a cohesive cultural experience.",
-            },
-            {
-                label: "Execution",
-                text: "Handled multi-day stage operations, artist hospitality, heritage decor, and audience management with zero downtime.",
+                src: trucky5,
+                alt: "Full Ballroom Audience View",
             },
         ],
+        summary: {
+            details: [
+                {
+                    label: "Brief",
+                    text: "Replace this with your actual brief text for the Continental Truck Tyres launch.",
+                },
+                {
+                    label: "Solution",
+                    text: "Replace this with your actual solution text describing the stage, performances, and photo zone.",
+                },
+            ],
+            results: [],
+        },
     },
 ];

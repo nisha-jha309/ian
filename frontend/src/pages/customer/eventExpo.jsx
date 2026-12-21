@@ -1,17 +1,15 @@
-import { useEffect } from "react";
-import { eventsExpoData } from "../../data/eventExpoData";
-import EventCaseStudyBlock from "../../components/eventExpo/eventCaseStudy";
+import React from "react";
+import { eventsData } from "../../data/eventExpoData"
+import EventExpoSection from "../../components/eventExpo/eventExpoSection";
 
-export default function EventsExpo() {
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, []);
-
+const EventExpo = () => {
     return (
-        <main className="w-full overflow-x-hidden bg-[#F5F5F5]">
-            {eventsExpoData.map((event) => (
-                <EventCaseStudyBlock key={event.id} event={event} />
+        <main className="w-full min-h-screen bg-[#f4f4f4]">
+            {eventsData.map((event) => (
+                <EventExpoSection key={event.id} event={event} />
             ))}
         </main>
     );
-}
+};
+
+export default EventExpo;
