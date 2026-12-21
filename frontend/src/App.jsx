@@ -1,0 +1,37 @@
+import { Routes, Route } from "react-router-dom";
+import Navbar from "./components/common/navbar";
+import Footer from "./components/common/footer";
+import Home from "./pages/customer/home";
+import WhatWeDo from "./pages/customer/whatWeDo"
+import Contact from "./pages/customer/contact"
+import Career from "./pages/customer/career"
+import About from "./pages/customer/about"
+import Insights from "./pages/customer/insights"
+import InsightDetail from "./pages/customer/insightDetal"
+import Work from "./pages/customer/works"
+import WorkDetail from "./pages/customer/workDetail"
+import EventExpo from "./pages/customer/eventExpo"
+export default function App() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+
+      <div className="flex-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/what-we-do" element={<WhatWeDo />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/careers" element={<Career />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/insights" element={<Insights />} />
+          <Route path="/insights/:slug" element={<InsightDetail />} />
+          <Route path="/work" element={<Work />} />
+          <Route path="/work/:slug" element={<WorkDetail />} />
+          <Route path="/event-expo" element={<EventExpo />} />
+        </Routes>
+      </div>
+
+      <Footer />
+    </div>
+  );
+}
