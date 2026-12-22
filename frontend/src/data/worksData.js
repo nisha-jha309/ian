@@ -16,6 +16,7 @@ import work15 from "../assets/images/works/work15.webp"
 import work16 from "../assets/images/works/work16.webp"
 import work17 from "../assets/images/works/work17.webp"
 import work18 from "../assets/images/works/work18.webp"
+import suryaVideo from "../assets/images/works/workDetail/suryaVideo.webp"
 import suryaMainbanner from "../assets/images/works/workDetail/suryaMainbanner.webp"
 import suryaBanner1 from "../assets/images/works/workDetail/suryaBanner1.webp"
 import suryaBanner2 from "../assets/images/works/workDetail/suryaBanner2.webp"
@@ -164,7 +165,7 @@ export const worksData = [
         description:
             "Vibrant integrated campaign celebrating everyday Indian households with Surya Lighting, Fans, and Appliances.",
         image: work8,
-        heroImage: work8,
+        heroImage: suryaVideo,
         heroVideo: "/projects/surya-tvc.mp4",
         span: "lg:col-span-4",
         executiveSummary:
@@ -202,16 +203,16 @@ export const worksData = [
                 text: "Developed a full 360-degree creative suite including television commercials, high-impact key visuals, event banners, dealer posters, and regional adaptations across India.",
             },
         ],
-        featuredVisual: work8,
+        featuredVisual: suryaMainbanner,
         eventBanners: [
-            { id: 1, image: "/projects/surya-banner-1.jpg", alt: "Surya Event Banner 1" },
-            { id: 2, image: "/projects/surya-banner-2.jpg", alt: "Surya Event Banner 2" },
-            { id: 3, image: "/projects/surya-banner-3.jpg", alt: "Surya Event Banner 3" },
+            { id: 1, image: suryaBanner1, alt: "Surya Event Banner 1" },
+            { id: 2, image: suryaBanner2, alt: "Surya Event Banner 2" },
+            { id: 3, image: suryaBanner3, alt: "Surya Event Banner 3" },
         ],
         posters: [
-            { id: 1, image: "/projects/surya-poster-1.jpg", alt: "Surya Poster 1" },
-            { id: 2, image: "/projects/surya-poster-2.jpg", alt: "Surya Poster 2" },
-            { id: 3, image: "/projects/surya-poster-3.jpg", alt: "Surya Poster 3" },
+            { id: 1, image: suryaPoster1, alt: "Surya Poster 1" },
+            { id: 2, image: suryaPoster2, alt: "Surya Poster 2" },
+            { id: 3, image: suryaPoster3, alt: "Surya Poster 3" },
         ],
         results:
             "The campaign achieved strong nationwide recall across television, retail, and digital platforms—energizing Surya's dealer ecosystem and reinforcing brand preference across key lighting and appliance categories.",
