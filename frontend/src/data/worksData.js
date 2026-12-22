@@ -16,7 +16,13 @@ import work15 from "../assets/images/works/work15.webp"
 import work16 from "../assets/images/works/work16.webp"
 import work17 from "../assets/images/works/work17.webp"
 import work18 from "../assets/images/works/work18.webp"
-
+import suryaMainbanner from "../assets/images/works/workDetail/suryaMainbanner.webp"
+import suryaBanner1 from "../assets/images/works/workDetail/suryaBanner1.webp"
+import suryaBanner2 from "../assets/images/works/workDetail/suryaBanner2.webp"
+import suryaBanner3 from "../assets/images/works/workDetail/suryaBanner3.webp"
+import suryaPoster1 from "../assets/images/works/workDetail/suryaPoster1.webp"
+import suryaPoster2 from "../assets/images/works/workDetail/suryaPoster2.webp"
+import suryaPoster3 from "../assets/images/works/workDetail/suryaPoster3.webp"
 const createCaseStudy = (item) => ({
     heroImage: item.image,
     heroVideo: "/projects/sample-tvc.mp4",
@@ -44,16 +50,16 @@ const createCaseStudy = (item) => ({
             text: "Executed an end-to-end rollout spanning brand films, event banners, retail posters, and high-frequency digital adaptations.",
         },
     ],
-    featuredVisual: item.image,
+    featuredVisual: suryaMainbanner,
     eventBanners: [
-        { id: 1, image: "/projects/surya-banner-1.jpg", alt: `${item.title} Event Banner 1` },
-        { id: 2, image: "/projects/surya-banner-2.jpg", alt: `${item.title} Event Banner 2` },
-        { id: 3, image: "/projects/surya-banner-3.jpg", alt: `${item.title} Event Banner 3` },
+        { id: 1, image: suryaBanner1, alt: `${item.title} Event Banner 1` },
+        { id: 2, image: suryaBanner2, alt: `${item.title} Event Banner 2` },
+        { id: 3, image: suryaBanner3, alt: `${item.title} Event Banner 3` },
     ],
     posters: [
-        { id: 1, image: "/projects/surya-poster-1.jpg", alt: `${item.title} Poster 1` },
-        { id: 2, image: "/projects/surya-poster-2.jpg", alt: `${item.title} Poster 2` },
-        { id: 3, image: "/projects/surya-poster-3.jpg", alt: `${item.title} Poster 3` },
+        { id: 1, image: suryaPoster1, alt: `${item.title} Poster 1` },
+        { id: 2, image: suryaPoster2, alt: `${item.title} Poster 2` },
+        { id: 3, image: suryaPoster3, alt: `${item.title} Poster 3` },
     ],
     results:
         "The campaign achieved strong nationwide recall across television, retail, and digital platforms—energizing the dealer ecosystem and reinforcing brand preference across key categories.",
