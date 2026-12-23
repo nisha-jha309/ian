@@ -1,0 +1,125 @@
+import axios from "axios";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+// Keep CSRF token strictly in memory (never in localStorage or sessionStorage).
+let inMemoryCsrfToken = null;
+
+function readCsrfCookie() {
+    if (typeof document === "undefined") {
+        return null;
+    }
+    const match = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("ian_admin_csrf="));
+    if (!match) {
+        return null;
+    }
+    return decodeURIComponent(match.split("=").slice(1).join("="));
+}
+
+export function setCsrfToken(token) {
+    inMemoryCsrfToken = token || null;
+}
+
+export function getCsrfToken() {
+    return inMemoryCsrfToken || readCsrfCookie();
+}
+
+export const adminApi = axios.create({
+    baseURL: API_BASE_URL,
+    withCredentials: true,
+    headers: {
+        "Content-Type": "application/json",
+    },
+    timeout: 15000,
+});
+
+const STATE_CHANGING_METHODS = new Set(["post", "put", "patch", "delete"]);
+
+adminApi.interceptors.request.use((config) => {
+    const method = (config.method || "get").toLowerCase();
+    if (STATE_CHANGING_METHODS.has(method)) {
+        const csrfToken = getCsrfToken();
+        if (csrfToken) {
+            config.headers["X-CSRF-Token"] = csrfToken;
+        }
+    }
+    return config;
+});
+
+let refreshPromise = null;
+let onSessionExpiredCallback = null;
+
+export function registerSessionExpiredHandler(handler) {
+    onSessionExpiredCallback = handler;
+}
+
+const NO_REFRESH_PATHS = [
+    "/admin/auth/login",
+    "/admin/auth/verify-2fa",
+    "/admin/auth/refresh",
+];
+
+adminApi.interceptors.response.use(
+    (response) => {
+        const headerToken = response.headers?.["x-csrf-token"];
+        if (headerToken) {
+            setCsrfToken(headerToken);
+        } else if (response.data?.csrfToken) {
+            setCsrfToken(response.data.csrfToken);
+        }
+        return response;
+    },
+    async (error) => {
+        const originalRequest = error.config;
+        const status = error.response?.status;
+        const url = originalRequest?.url || "";
+
+        const skipRefresh =
+            !originalRequest ||
+            originalRequest._retry ||
+            status !== 401 ||
+            NO_REFRESH_PATHS.some((path) => url.includes(path));
+
+        if (skipRefresh) {
+            return Promise.reject(error);
+        }
+
+        originalRequest._retry = true;
+
+        try {
+            if (!refreshPromise) {
+                refreshPromise = adminApi
+                    .post("/admin/auth/refresh")
+                    .finally(() => {
+                        refreshPromise = null;
+                    });
+            }
+
+            await refreshPromise;
+            return adminApi(originalRequest);
+        } catch (refreshError) {
+            setCsrfToken(null);
+            if (typeof onSessionExpiredCallback === "function") {
+                onSessionExpiredCallback();
+            }
+            return Promise.reject(refreshError);
+        }
+    }
+);
+
+export const adminAuthApi = {
+    login: (credentials) => adminApi.post("/admin/auth/login", credentials),
+    verifyTwoFactor: (payload) =>
+        adminApi.post("/admin/auth/verify-2fa", payload),
+    getMe: () => adminApi.get("/admin/auth/me"),
+    logout: () => adminApi.post("/admin/auth/logout"),
+    refresh: () => adminApi.post("/admin/auth/refresh"),
+    setupTwoFactor: () => adminApi.post("/admin/auth/2fa/setup"),
+    verifyTwoFactorSetup: (code) =>
+        adminApi.post("/admin/auth/2fa/verify-setup", { code }),
+    disableTwoFactor: (payload) =>
+        adminApi.post("/admin/auth/2fa/disable", payload),
+};

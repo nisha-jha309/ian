@@ -1,24 +1,53 @@
-
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 
+import { getSecurityConfig } from "./config/security.js";
+import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
+import AppError from "./utils/AppError.js";
 
 const app = express();
 
-// Security headers
-app.use(helmet());
+app.disable("x-powered-by");
 
-// CORS configuration
+// Trust first reverse proxy in production for accurate rate limiting & secure cookies
+const securityConfig = getSecurityConfig();
+if (securityConfig.isProduction) {
+    app.set("trust proxy", 1);
+}
+
+// Security headers
+app.use(
+    helmet({
+        crossOriginResourcePolicy: { policy: "same-site" },
+    })
+);
+
+// Strict CORS configuration (no wildcard with credentials)
 app.use(
     cors({
-        origin: process.env.FRONTEND_URL,
+        origin(origin, callback) {
+            // Allow non-browser / server-to-server requests with no Origin header
+            if (!origin) {
+                return callback(null, true);
+            }
+
+            const normalizedOrigin = origin.replace(/\/+$/, "");
+            if (securityConfig.allowedOrigins.includes(normalizedOrigin)) {
+                return callback(null, true);
+            }
+
+            return callback(
+                new AppError("Origin not allowed by CORS policy.", 403, "CORS_DENIED")
+            );
+        },
         credentials: true,
-        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allowedHeaders: ["Content-Type", "Authorization"],
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+        exposedHeaders: ["X-CSRF-Token"],
     })
 );
 
@@ -26,18 +55,29 @@ app.use(
 app.use(express.json({ limit: "1mb" }));
 
 // Parse URL-encoded data
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
 // Parse cookies
 app.use(cookieParser());
 
+// Prevent caching of sensitive admin API responses
+app.use("/api/admin", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+    next();
+});
+
 // Health check API
-app.get("/api/health", (req, res) => {
+app.get("/api/health", (_req, res) => {
     res.status(200).json({
         success: true,
         message: "CMS API is running successfully",
     });
 });
+
+// Single-admin authentication routes
+app.use("/api/admin/auth", adminAuthRoutes);
 
 // 404 middleware
 app.use(notFoundMiddleware);
