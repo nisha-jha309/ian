@@ -34,10 +34,9 @@ const errorMiddleware = (err, req, res, _next) => {
 
     // Never log request bodies, cookies, authorization headers, or secrets.
     if (statusCode >= 500) {
-        console.error(`[ERROR] ${req.method} ${req.path} -> ${statusCode} (${err.name})`);
-        if (!isProd && err.message) {
-            console.error(err.message);
-        }
+        console.error(
+            `[ERROR] ${req.method} ${req.path} -> ${statusCode} (${err.name}${err.code ? `:${err.code}` : ""}) - ${err.message}`
+        );
     }
 
     const response = {
