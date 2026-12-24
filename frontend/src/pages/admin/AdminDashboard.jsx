@@ -1,5 +1,15 @@
 import { Link } from "react-router-dom";
-import { ShieldCheck, ShieldAlert, Clock, User } from "lucide-react";
+import {
+    ShieldCheck,
+    ShieldAlert,
+    Clock,
+    User,
+    Building2,
+    Briefcase,
+    FileText,
+    Users,
+    Calendar,
+} from "lucide-react";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 
 export default function AdminDashboard() {
@@ -87,6 +97,35 @@ export default function AdminDashboard() {
                     <p className="mt-1 text-xs text-neutral-500">
                         HTTP-only cookie session
                     </p>
+                </div>
+            </div>
+
+            <div className="space-y-4">
+                <h2 className="text-lg font-semibold text-white">
+                    Content Management
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                    {[
+                        { to: "/admin/clients", label: "Clients", desc: "Logos & brands", icon: Building2 },
+                        { to: "/admin/works", label: "Works", desc: "Portfolio & case studies", icon: Briefcase },
+                        { to: "/admin/insights", label: "Insights", desc: "Articles & SEO", icon: FileText },
+                        { to: "/admin/jobs", label: "Jobs", desc: "Open positions", icon: Users },
+                        { to: "/admin/events", label: "Events", desc: "Expos & activations", icon: Calendar },
+                    ].map(({ to, label, desc, icon: Icon }) => (
+                        <Link
+                            key={to}
+                            to={to}
+                            className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 transition hover:border-neutral-600 hover:bg-neutral-800/80"
+                        >
+                            <Icon className="h-5 w-5 text-neutral-300" />
+                            <p className="mt-3 text-sm font-semibold text-white">
+                                {label}
+                            </p>
+                            <p className="mt-0.5 text-xs text-neutral-400">
+                                {desc}
+                            </p>
+                        </Link>
+                    ))}
                 </div>
             </div>
         </div>

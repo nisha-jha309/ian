@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { isSafeUrlOrPath } from "../utils/cmsHelpers.js";
+
+const safeImageField = z
+    .string()
+    .trim()
+    .min(1, "Banner image URL or path cannot be empty.")
+    .max(500)
+    .refine(isSafeUrlOrPath, "Must be a valid http(s) URL or relative /path.");
+
+const resultStatSchema = z
+    .object({
+        title: z.string().trim().min(1, "Stat title is required.").max(100),
+        number: z.string().trim().min(1, "Stat number is required.").max(60),
+    })
+    .strict();
+
+const descriptionSummaryPointSchema = z
+    .object({
+        title: z.string().trim().min(1, "Summary point title is required.").max(120),
+        contentType: z.literal("description"),
+        description: z
+            .string()
+            .trim()
+            .min(1, "Description is required when content type is Description.")
+            .max(2000),
+    })
+    .strict();
+
+const resultStatsSummaryPointSchema = z
+    .object({
+        title: z.string().trim().min(1, "Summary point title is required.").max(120),
+        contentType: z.literal("resultStats"),
+        resultStats: z
+            .array(resultStatSchema)
+            .min(1, "Add at least one stat when content type is Result Stats.")
+            .max(3, "A maximum of 3 stats is allowed per Summary Point."),
+    })
+    .strict();
+
+const summaryPointSchema = z.discriminatedUnion("contentType", [
+    descriptionSummaryPointSchema,
+    resultStatsSummaryPointSchema,
+]);
+
+export const createEventSchema = z
+    .object({
+        name: z.string().trim().min(1, "Event name is required.").max(200),
+        banners: z
+            .array(safeImageField)
+            .max(40, "Maximum of 40 banner images allowed.")
+            .optional()
+            .default([]),
+        summaryPoints: z
+            .array(summaryPointSchema)
+            .max(20, "Maximum of 20 summary points allowed.")
+            .optional()
+            .default([]),
+    })
+    .strict();
+
+export const updateEventSchema = createEventSchema
+    .partial()
+    .refine((data) => Object.keys(data).length > 0, {
+        message: "Provide at least one field to update.",
+    });

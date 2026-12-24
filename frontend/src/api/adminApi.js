@@ -123,3 +123,21 @@ export const adminAuthApi = {
     disableTwoFactor: (payload) =>
         adminApi.post("/admin/auth/2fa/disable", payload),
 };
+
+function createResourceApi(basePath) {
+    return {
+        list: (params = {}) => adminApi.get(basePath, { params }),
+        getById: (id) => adminApi.get(`${basePath}/${id}`),
+        create: (payload) => adminApi.post(basePath, payload),
+        update: (id, payload) => adminApi.patch(`${basePath}/${id}`, payload),
+        remove: (id) => adminApi.delete(`${basePath}/${id}`),
+    };
+}
+
+export const adminCmsApi = {
+    clients: createResourceApi("/admin/clients"),
+    works: createResourceApi("/admin/works"),
+    insights: createResourceApi("/admin/insights"),
+    jobs: createResourceApi("/admin/jobs"),
+    events: createResourceApi("/admin/events"),
+};

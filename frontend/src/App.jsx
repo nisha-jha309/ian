@@ -18,6 +18,11 @@ import AdminLayout from "./components/admin/AdminLayout";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminSecuritySettings from "./pages/admin/AdminSecuritySettings";
+import AdminClients from "./pages/admin/AdminClients";
+import AdminWorks from "./pages/admin/AdminWorks";
+import AdminInsights from "./pages/admin/AdminInsights";
+import AdminJobs from "./pages/admin/AdminJobs";
+import AdminEvents from "./pages/admin/AdminEvents";
 
 function PublicLayout() {
   return (
@@ -62,6 +67,11 @@ export default function App() {
         <Route element={<AdminProtectedRoute />}>
           <Route element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
+            <Route path="clients" element={<AdminClients />} />
+            <Route path="works" element={<AdminWorks />} />
+            <Route path="insights" element={<AdminInsights />} />
+            <Route path="jobs" element={<AdminJobs />} />
+            <Route path="events" element={<AdminEvents />} />
             <Route
               path="settings/security"
               element={<AdminSecuritySettings />}

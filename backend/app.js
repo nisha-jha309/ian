@@ -5,6 +5,8 @@ import helmet from "helmet";
 
 import { getSecurityConfig } from "./config/security.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
+import adminCmsRoutes from "./routes/adminCmsRoutes.js";
+import publicCmsRoutes from "./routes/publicCmsRoutes.js";
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
 import AppError from "./utils/AppError.js";
@@ -78,6 +80,12 @@ app.get("/api/health", (_req, res) => {
 
 // Single-admin authentication routes
 app.use("/api/admin/auth", adminAuthRoutes);
+
+// Protected single-admin CMS content management routes
+app.use("/api/admin", adminCmsRoutes);
+
+// Read-only public content APIs (published/active/open records only)
+app.use("/api/public", publicCmsRoutes);
 
 // 404 middleware
 app.use(notFoundMiddleware);
