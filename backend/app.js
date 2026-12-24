@@ -6,8 +6,10 @@ import helmet from "helmet";
 import { getSecurityConfig } from "./config/security.js";
 import connectDB from "./config/db.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
+import adminMediaRoutes from "./routes/adminMediaRoutes.js";
 import adminCmsRoutes from "./routes/adminCmsRoutes.js";
 import publicCmsRoutes from "./routes/publicCmsRoutes.js";
+import publicMediaRoutes from "./routes/publicMediaRoutes.js";
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
 import AppError from "./utils/AppError.js";
@@ -92,8 +94,14 @@ app.use("/api", async (_req, _res, next) => {
 // Single-admin authentication routes
 app.use("/api/admin/auth", adminAuthRoutes);
 
+// Protected self-hosted Media Management routes
+app.use("/api/admin/media", adminMediaRoutes);
+
 // Protected single-admin CMS content management routes
 app.use("/api/admin", adminCmsRoutes);
+
+// Controlled public media delivery (read-only by Media ObjectId)
+app.use("/api/media", publicMediaRoutes);
 
 // Read-only public content APIs (published/active/open records only)
 app.use("/api/public", publicCmsRoutes);
