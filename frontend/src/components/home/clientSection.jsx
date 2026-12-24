@@ -1,21 +1,42 @@
-import jcb from "../../assets/images/clients/jcb.webp"
-import surya from "../../assets/images/clients/surya.webp"
-import lg from "../../assets/images/clients/lg.webp"
-import cocacola from "../../assets/images/clients/Coca-Cola.webp"
-import tecno from "../../assets/images/clients/techno.webp"
-import hmd from "../../assets/images/clients/HMD.webp"
-import euro from "../../assets/images/clients/eurogriptyres.webp"
-const clients = [
-    { name: "JCB", logo: jcb },
-    { name: "Surya", logo: surya },
-    { name: "LG", logo: lg },
-    { name: "Coca-Cola", logo: cocacola },
-    { name: "Tecno", logo: tecno },
-    { name: "HMD", logo: hmd },
-    { name: "Eurogrip", logo: euro },
-];
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { resolveMediaUrl } from "../../api/adminApi";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 export default function ClientsSection() {
+    const [clients, setClients] = useState([]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        axios
+            .get(`${API_BASE_URL}/public/clients`, {
+                params: { page: 1, limit: 50, sortBy: "displayOrder", sortOrder: "asc" },
+            })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                setClients(
+                    items
+                        .filter((client) => client?.name && client?.logo)
+                        .map((client) => ({
+                            id: client._id || client.name,
+                            name: client.name,
+                            logo: resolveMediaUrl(client.logo),
+                        }))
+                );
+            })
+            .catch(() => {
+                if (!cancelled) setClients([]);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     return (
         <section className="w-full bg-[#EEEEEE] font-['Outfit',sans-serif] text-[#111111]">
             <div className="mx-auto w-full max-w-[1820px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-[80px]">
@@ -30,29 +51,31 @@ export default function ClientsSection() {
                 </div>
 
                 {/* Marquee Container with Left & Right Fade Edges */}
-                <div className="relative w-full overflow-hidden">
-                    {/* Left Fade */}
-                    <div className="pointer-events-none absolute top-0 left-0 z-10 h-full w-12 bg-gradient-to-r from-[#EEEEEE] to-transparent sm:w-24 lg:w-36" />
+                {clients.length > 0 && (
+                    <div className="relative w-full overflow-hidden">
+                        {/* Left Fade */}
+                        <div className="pointer-events-none absolute top-0 left-0 z-10 h-full w-12 bg-gradient-to-r from-[#EEEEEE] to-transparent sm:w-24 lg:w-36" />
 
-                    {/* Right Fade */}
-                    <div className="pointer-events-none absolute top-0 right-0 z-10 h-full w-12 bg-gradient-to-l from-[#EEEEEE] to-transparent sm:w-24 lg:w-36" />
+                        {/* Right Fade */}
+                        <div className="pointer-events-none absolute top-0 right-0 z-10 h-full w-12 bg-gradient-to-l from-[#EEEEEE] to-transparent sm:w-24 lg:w-36" />
 
-                    {/* Marquee Track (Duplicated list for seamless infinite loop) */}
-                    <div className="animate-marquee items-center">
-                        {[...clients, ...clients].map((client, index) => (
-                            <div
-                                key={`${client.name}-${index}`}
-                                className="mx-6 flex shrink-0 items-center justify-center sm:mx-10 lg:mx-14"
-                            >
-                                <img
-                                    src={client.logo}
-                                    alt={client.name}
-                                    className="h-8 w-auto max-w-[130px] object-contain sm:h-10 sm:max-w-[160px] lg:h-12 lg:max-w-[190px]"
-                                />
-                            </div>
-                        ))}
+                        {/* Marquee Track (Duplicated list for seamless infinite loop) */}
+                        <div className="animate-marquee items-center">
+                            {[...clients, ...clients].map((client, index) => (
+                                <div
+                                    key={`${client.id}-${index}`}
+                                    className="mx-6 flex shrink-0 items-center justify-center sm:mx-10 lg:mx-14"
+                                >
+                                    <img
+                                        src={client.logo}
+                                        alt={client.name}
+                                        className="h-8 w-auto max-w-[130px] object-contain sm:h-10 sm:max-w-[160px] lg:h-12 lg:max-w-[190px]"
+                                    />
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
         </section>
     );
