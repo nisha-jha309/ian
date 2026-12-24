@@ -1,12 +1,15 @@
 import { z } from "zod";
-import { isSafeUrlOrPath } from "../utils/cmsHelpers.js";
+import { isValidMediaRefOrLegacyUrl } from "../utils/mediaReferences.js";
 
 const safeImageField = z
     .string()
     .trim()
-    .min(1, "Banner image URL or path cannot be empty.")
+    .min(1, "Banner media cannot be empty.")
     .max(500)
-    .refine(isSafeUrlOrPath, "Must be a valid http(s) URL or relative /path.");
+    .refine(
+        isValidMediaRefOrLegacyUrl,
+        "Must be a selected media item or a valid http(s) URL / relative path."
+    );
 
 const resultStatSchema = z
     .object({

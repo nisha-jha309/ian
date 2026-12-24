@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { WORK_CATEGORIES } from "../models/Work.js";
-import { isSafeUrlOrPath } from "../utils/cmsHelpers.js";
+import { isValidMediaRefOrLegacyUrl } from "../utils/mediaReferences.js";
 
 const safeMediaField = z
     .string()
     .trim()
     .max(500)
-    .refine(isSafeUrlOrPath, "Must be a valid http(s) URL or relative /path.");
+    .refine(
+        isValidMediaRefOrLegacyUrl,
+        "Must be a selected media item or a valid http(s) URL / relative path."
+    );
 
 const optionalSafeMediaField = z
     .string()
@@ -14,7 +17,10 @@ const optionalSafeMediaField = z
     .max(500)
     .optional()
     .default("")
-    .refine(isSafeUrlOrPath, "Must be a valid http(s) URL or relative /path.");
+    .refine(
+        isValidMediaRefOrLegacyUrl,
+        "Must be a selected media item or a valid http(s) URL / relative path."
+    );
 
 const mediaUrlArrayField = z
     .array(safeMediaField.min(1, "Image URL or path cannot be empty."))

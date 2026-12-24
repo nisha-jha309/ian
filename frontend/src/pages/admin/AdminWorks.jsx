@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2, AlertCircle, X } from "lucide-react";
-import { adminCmsApi } from "../../api/adminApi";
+import { Plus, Search, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { adminCmsApi, resolveMediaUrl } from "../../api/adminApi";
+import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
     ConfirmDeleteModal,
-    MediaUrlNote,
     PaginationBar,
     inputClass,
     labelClass,
 } from "../../components/admin/CmsUi";
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 const CATEGORIES = ["Films", "Campaigns", "Brand & Creative", "Digital", "Other"];
 
@@ -28,75 +30,6 @@ const EMPTY_FORM = {
     highlights: [],
     summaryPoints: [],
 };
-
-function MultiImageField({ label, values, onChange }) {
-    const [draftUrl, setDraftUrl] = useState("");
-
-    const handleAdd = () => {
-        const trimmed = draftUrl.trim();
-        if (!trimmed) return;
-        onChange([...values, trimmed]);
-        setDraftUrl("");
-    };
-
-    const handleRemove = (index) => {
-        onChange(values.filter((_, idx) => idx !== index));
-    };
-
-    return (
-        <div className="sm:col-span-2 space-y-2.5">
-            <label className={labelClass}>{label}</label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                    className={inputClass}
-                    value={draftUrl}
-                    onChange={(e) => setDraftUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAdd();
-                        }
-                    }}
-                    placeholder="https://... or /images/..."
-                />
-                <button
-                    type="button"
-                    onClick={handleAdd}
-                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-700"
-                >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Image
-                </button>
-            </div>
-            <MediaUrlNote />
-
-            {values.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4 md:grid-cols-5">
-                    {values.map((url, idx) => (
-                        <div
-                            key={`${url}-${idx}`}
-                            className="group relative overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950"
-                        >
-                            <img
-                                src={url}
-                                alt={`${label} ${idx + 1}`}
-                                className="h-24 w-full object-cover"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => handleRemove(idx)}
-                                className="absolute top-1.5 right-1.5 cursor-pointer rounded-full bg-black/80 p-1 text-white hover:bg-red-600"
-                                title="Remove image"
-                            >
-                                <X className="h-3 w-3" />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
 
 export default function AdminWorks() {
     const [items, setItems] = useState([]);
@@ -235,17 +168,25 @@ export default function AdminWorks() {
         setFormError("");
         setFeedback("");
 
+        const imageValue = typeof form.image === "string" ? form.image.trim() : "";
+        if (!imageValue) {
+            setFormError("Project image is required.");
+            setSaving(false);
+            return;
+        }
+
         const payload = {
             title: form.title.trim(),
             description: form.description.trim(),
             category: form.category,
             industry: form.industry.trim(),
             isKeyProject: Boolean(form.isKeyProject),
-            video: form.video.trim(),
-            image: form.image.trim(),
-            featuredVisual: form.featuredVisual.trim(),
-            posters: form.posters.map((u) => u.trim()).filter(Boolean),
-            eventBanners: form.eventBanners.map((u) => u.trim()).filter(Boolean),
+            video: typeof form.video === "string" ? form.video.trim() : "",
+            image: imageValue,
+            featuredVisual:
+                typeof form.featuredVisual === "string" ? form.featuredVisual.trim() : "",
+            posters: form.posters.map((u) => String(u).trim()).filter(Boolean),
+            eventBanners: form.eventBanners.map((u) => String(u).trim()).filter(Boolean),
             result: form.result.trim(),
             testimonial: form.testimonial.trim(),
             highlights: form.highlights.map((h) => ({
@@ -402,65 +343,119 @@ export default function AdminWorks() {
                     </div>
 
                     {/* Media Fields */}
-                    <div className="grid gap-4 border-t border-neutral-800 pt-5 sm:grid-cols-2">
+                    <div className="space-y-5 border-t border-neutral-800 pt-5">
                         <div>
-                            <label className={labelClass}>Image URL / Path *</label>
-                            <input
-                                required
-                                className={inputClass}
-                                value={form.image}
-                                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                            />
-                            <MediaUrlNote />
-                            {form.image.trim() && (
-                                <img
-                                    src={form.image.trim()}
-                                    alt="Project preview"
-                                    className="mt-2 h-24 w-40 rounded-lg border border-neutral-700 object-cover"
-                                />
-                            )}
-                        </div>
-                        <div>
-                            <label className={labelClass}>Featured Visual URL / Path</label>
-                            <input
-                                className={inputClass}
-                                value={form.featuredVisual}
-                                onChange={(e) =>
-                                    setForm({ ...form, featuredVisual: e.target.value })
+                            <MediaPicker
+                                label="Image *"
+                                value={OBJECT_ID_RE.test(form.image) ? form.image : null}
+                                onChange={(mediaId) =>
+                                    setForm((prev) => ({ ...prev, image: mediaId || "" }))
                                 }
+                                multiple={false}
+                                acceptedTypes={["image"]}
+                                defaultFolder="works"
                             />
-                            <MediaUrlNote />
-                            {form.featuredVisual.trim() && (
-                                <img
-                                    src={form.featuredVisual.trim()}
-                                    alt="Featured visual preview"
-                                    className="mt-2 h-24 w-40 rounded-lg border border-neutral-700 object-cover"
-                                />
+                            {form.image && !OBJECT_ID_RE.test(form.image) && (
+                                <p className="mt-1 text-xs text-amber-300">
+                                    Legacy URL: <span className="font-mono break-all">{form.image}</span>
+                                </p>
                             )}
-                        </div>
-                        <div className="sm:col-span-2">
-                            <label className={labelClass}>Video URL / Path</label>
-                            <input
-                                className={inputClass}
-                                value={form.video}
-                                onChange={(e) => setForm({ ...form, video: e.target.value })}
-                                placeholder="/projects/sample-tvc.mp4 or https://..."
-                            />
-                            <MediaUrlNote />
                         </div>
 
-                        <MultiImageField
-                            label="Posters (multiple images)"
-                            values={form.posters}
-                            onChange={(next) => setForm((prev) => ({ ...prev, posters: next }))}
-                        />
-                        <MultiImageField
-                            label="Event Banners (multiple images)"
-                            values={form.eventBanners}
-                            onChange={(next) =>
-                                setForm((prev) => ({ ...prev, eventBanners: next }))
-                            }
-                        />
+                        <div>
+                            <MediaPicker
+                                label="Featured Visual"
+                                value={
+                                    OBJECT_ID_RE.test(form.featuredVisual)
+                                        ? form.featuredVisual
+                                        : null
+                                }
+                                onChange={(mediaId) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        featuredVisual: mediaId || "",
+                                    }))
+                                }
+                                multiple={false}
+                                acceptedTypes={["image"]}
+                                defaultFolder="works"
+                            />
+                            {form.featuredVisual && !OBJECT_ID_RE.test(form.featuredVisual) && (
+                                <p className="mt-1 text-xs text-amber-300">
+                                    Legacy URL:{" "}
+                                    <span className="font-mono break-all">{form.featuredVisual}</span>
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <MediaPicker
+                                label="Video"
+                                value={OBJECT_ID_RE.test(form.video) ? form.video : null}
+                                onChange={(mediaId) =>
+                                    setForm((prev) => ({ ...prev, video: mediaId || "" }))
+                                }
+                                multiple={false}
+                                acceptedTypes={["video"]}
+                                defaultFolder="works"
+                                helperText="Video files only (MP4, WebM)."
+                            />
+                            {form.video && !OBJECT_ID_RE.test(form.video) && (
+                                <p className="mt-1 text-xs text-amber-300">
+                                    Legacy URL: <span className="font-mono break-all">{form.video}</span>
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <MediaPicker
+                                label="Posters (multiple images)"
+                                value={form.posters.filter((v) => OBJECT_ID_RE.test(v))}
+                                onChange={(mediaIds) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        posters: [
+                                            ...prev.posters.filter((v) => !OBJECT_ID_RE.test(v)),
+                                            ...mediaIds,
+                                        ],
+                                    }))
+                                }
+                                multiple={true}
+                                acceptedTypes={["image"]}
+                                defaultFolder="works"
+                            />
+                            {form.posters.some((v) => !OBJECT_ID_RE.test(v)) && (
+                                <p className="mt-1 text-xs text-amber-300">
+                                    Contains legacy URL poster(s) that remain preserved.
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <MediaPicker
+                                label="Event Banners (multiple images)"
+                                value={form.eventBanners.filter((v) => OBJECT_ID_RE.test(v))}
+                                onChange={(mediaIds) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        eventBanners: [
+                                            ...prev.eventBanners.filter(
+                                                (v) => !OBJECT_ID_RE.test(v)
+                                            ),
+                                            ...mediaIds,
+                                        ],
+                                    }))
+                                }
+                                multiple={true}
+                                acceptedTypes={["image"]}
+                                defaultFolder="works"
+                            />
+                            {form.eventBanners.some((v) => !OBJECT_ID_RE.test(v)) && (
+                                <p className="mt-1 text-xs text-amber-300">
+                                    Contains legacy URL banner(s) that remain preserved.
+                                </p>
+                            )}
+                        </div>
                     </div>
 
                     {/* Text Fields */}
@@ -717,7 +712,7 @@ export default function AdminWorks() {
                                     <tr key={item._id} className="hover:bg-white/[0.02]">
                                         <td className="py-3 pr-4">
                                             <img
-                                                src={item.image}
+                                                src={resolveMediaUrl(item.imageUrl || item.image)}
                                                 alt={item.title}
                                                 className="h-10 w-16 rounded-md border border-neutral-800 object-cover"
                                             />

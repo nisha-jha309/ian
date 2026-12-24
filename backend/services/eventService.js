@@ -7,6 +7,10 @@ import {
     parseListQuery,
     buildPaginatedResponse,
 } from "../utils/cmsHelpers.js";
+import {
+    assertValidMediaRefArray,
+    resolveMediaFields,
+} from "../utils/mediaReferences.js";
 
 const EVENT_FIELDS_PROJECTION = "name banners summaryPoints createdAt updatedAt";
 const PUBLIC_EVENT_PROJECTION = "name banners summaryPoints";
@@ -32,15 +36,24 @@ function sanitizeSummaryPoints(points = []) {
 }
 
 export async function createEvent(data) {
+    const validatedBanners = await assertValidMediaRefArray(data.banners, {
+        expectedType: "image",
+        label: "Event banners",
+    });
+
     const created = await Event.create({
         name: data.name,
-        banners: data.banners ?? [],
+        banners: validatedBanners,
         summaryPoints: sanitizeSummaryPoints(data.summaryPoints ?? []),
     });
 
-    return await Event.findById(created._id)
+    const doc = await Event.findById(created._id)
         .select(EVENT_FIELDS_PROJECTION)
         .lean();
+    return await resolveMediaFields(doc, {
+        arrayFields: ["banners"],
+        publicOnly: false,
+    });
 }
 
 export async function listEvents(query, { publicOnly = false } = {}) {
@@ -71,7 +84,12 @@ export async function listEvents(query, { publicOnly = false } = {}) {
         Event.countDocuments(filter),
     ]);
 
-    return buildPaginatedResponse(items, total, page, limit);
+    const resolvedItems = await resolveMediaFields(items, {
+        arrayFields: ["banners"],
+        publicOnly,
+    });
+
+    return buildPaginatedResponse(resolvedItems, total, page, limit);
 }
 
 export async function getEventById(id) {
@@ -82,7 +100,10 @@ export async function getEventById(id) {
     if (!event) {
         throw new AppError("Event not found.", 404, "NOT_FOUND");
     }
-    return event;
+    return await resolveMediaFields(event, {
+        arrayFields: ["banners"],
+        publicOnly: false,
+    });
 }
 
 // Preserved for existing public route compatibility (/api/public/events/:slug).
@@ -96,7 +117,10 @@ export async function getPublishedEventBySlug(idOrSlug) {
     if (!event) {
         throw new AppError("Event not found.", 404, "NOT_FOUND");
     }
-    return event;
+    return await resolveMediaFields(event, {
+        arrayFields: ["banners"],
+        publicOnly: true,
+    });
 }
 
 export async function updateEvent(id, data) {
@@ -104,7 +128,12 @@ export async function updateEvent(id, data) {
 
     const updates = {};
     if (data.name !== undefined) updates.name = data.name;
-    if (data.banners !== undefined) updates.banners = data.banners;
+    if (data.banners !== undefined) {
+        updates.banners = await assertValidMediaRefArray(data.banners, {
+            expectedType: "image",
+            label: "Event banners",
+        });
+    }
     if (data.summaryPoints !== undefined) {
         updates.summaryPoints = sanitizeSummaryPoints(data.summaryPoints);
     }
@@ -120,7 +149,10 @@ export async function updateEvent(id, data) {
     if (!updated) {
         throw new AppError("Event not found.", 404, "NOT_FOUND");
     }
-    return updated;
+    return await resolveMediaFields(updated, {
+        arrayFields: ["banners"],
+        publicOnly: false,
+    });
 }
 
 export async function deleteEvent(id) {

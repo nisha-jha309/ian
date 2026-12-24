@@ -7,6 +7,16 @@ import {
     parseListQuery,
     buildPaginatedResponse,
 } from "../utils/cmsHelpers.js";
+import {
+    assertValidMediaRef,
+    assertValidMediaRefArray,
+    resolveMediaFields,
+} from "../utils/mediaReferences.js";
+
+const WORK_MEDIA_CONFIG = {
+    singleFields: ["image", "featuredVisual", "video"],
+    arrayFields: ["posters", "eventBanners"],
+};
 
 const WORK_FIELDS_PROJECTION =
     "title description slug category industry isKeyProject video image featuredVisual posters eventBanners result testimonial highlights summaryPoints createdAt updatedAt";
@@ -35,6 +45,31 @@ export async function createWork(data) {
         );
     }
 
+    const [image, featuredVisual, video, posters, eventBanners] =
+        await Promise.all([
+            assertValidMediaRef(data.image, {
+                expectedType: "image",
+                label: "Work image",
+                required: true,
+            }),
+            assertValidMediaRef(data.featuredVisual, {
+                expectedType: "image",
+                label: "Featured visual",
+            }),
+            assertValidMediaRef(data.video, {
+                expectedType: "video",
+                label: "Work video",
+            }),
+            assertValidMediaRefArray(data.posters, {
+                expectedType: "image",
+                label: "Posters",
+            }),
+            assertValidMediaRefArray(data.eventBanners, {
+                expectedType: "image",
+                label: "Event banners",
+            }),
+        ]);
+
     try {
         const created = await Work.create({
             title: data.title,
@@ -43,20 +78,24 @@ export async function createWork(data) {
             category: data.category,
             industry: data.industry ?? "",
             isKeyProject: data.isKeyProject ?? false,
-            video: data.video ?? "",
-            image: data.image,
-            featuredVisual: data.featuredVisual ?? "",
-            posters: data.posters ?? [],
-            eventBanners: data.eventBanners ?? [],
+            video,
+            image,
+            featuredVisual,
+            posters,
+            eventBanners,
             result: data.result ?? "",
             testimonial: data.testimonial ?? "",
             highlights: data.highlights ?? [],
             summaryPoints: data.summaryPoints ?? [],
         });
 
-        return await Work.findById(created._id)
+        const doc = await Work.findById(created._id)
             .select(WORK_FIELDS_PROJECTION)
             .lean();
+        return await resolveMediaFields(doc, {
+            ...WORK_MEDIA_CONFIG,
+            publicOnly: false,
+        });
     } catch (error) {
         handleDuplicateSlug(error);
     }
@@ -109,7 +148,12 @@ export async function listWorks(query, { publicOnly = false } = {}) {
         Work.countDocuments(filter),
     ]);
 
-    return buildPaginatedResponse(items, total, page, limit);
+    const resolvedItems = await resolveMediaFields(items, {
+        ...WORK_MEDIA_CONFIG,
+        publicOnly,
+    });
+
+    return buildPaginatedResponse(resolvedItems, total, page, limit);
 }
 
 export async function getWorkById(id) {
@@ -120,7 +164,10 @@ export async function getWorkById(id) {
     if (!work) {
         throw new AppError("Work not found.", 404, "NOT_FOUND");
     }
-    return work;
+    return await resolveMediaFields(work, {
+        ...WORK_MEDIA_CONFIG,
+        publicOnly: false,
+    });
 }
 
 export async function getPublishedWorkBySlug(slug) {
@@ -131,7 +178,10 @@ export async function getPublishedWorkBySlug(slug) {
     if (!work) {
         throw new AppError("Work not found.", 404, "NOT_FOUND");
     }
-    return work;
+    return await resolveMediaFields(work, {
+        ...WORK_MEDIA_CONFIG,
+        publicOnly: true,
+    });
 }
 
 export async function updateWork(id, data) {
@@ -146,6 +196,38 @@ export async function updateWork(id, data) {
         updates.slug = normalizedSlug;
     }
 
+    if (updates.image !== undefined) {
+        updates.image = await assertValidMediaRef(updates.image, {
+            expectedType: "image",
+            label: "Work image",
+            required: true,
+        });
+    }
+    if (updates.featuredVisual !== undefined) {
+        updates.featuredVisual = await assertValidMediaRef(updates.featuredVisual, {
+            expectedType: "image",
+            label: "Featured visual",
+        });
+    }
+    if (updates.video !== undefined) {
+        updates.video = await assertValidMediaRef(updates.video, {
+            expectedType: "video",
+            label: "Work video",
+        });
+    }
+    if (updates.posters !== undefined) {
+        updates.posters = await assertValidMediaRefArray(updates.posters, {
+            expectedType: "image",
+            label: "Posters",
+        });
+    }
+    if (updates.eventBanners !== undefined) {
+        updates.eventBanners = await assertValidMediaRefArray(updates.eventBanners, {
+            expectedType: "image",
+            label: "Event banners",
+        });
+    }
+
     try {
         const updated = await Work.findByIdAndUpdate(
             id,
@@ -158,7 +240,10 @@ export async function updateWork(id, data) {
         if (!updated) {
             throw new AppError("Work not found.", 404, "NOT_FOUND");
         }
-        return updated;
+        return await resolveMediaFields(updated, {
+            ...WORK_MEDIA_CONFIG,
+            publicOnly: false,
+        });
     } catch (error) {
         handleDuplicateSlug(error);
     }

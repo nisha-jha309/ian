@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Search, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { adminCmsApi } from "../../api/adminApi";
+import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
     ConfirmDeleteModal,
-    MediaUrlNote,
     PaginationBar,
     StatusBadge,
     inputClass,
     labelClass,
 } from "../../components/admin/CmsUi";
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 const STATUSES = ["draft", "published", "archived"];
 
@@ -111,10 +113,17 @@ export default function AdminInsights() {
             .map((t) => t.trim())
             .filter(Boolean);
 
+        const coverValue = typeof form.coverImage === "string" ? form.coverImage.trim() : "";
+        if (!coverValue) {
+            setFormError("Featured image is required.");
+            setSaving(false);
+            return;
+        }
+
         const payload = {
             title: form.title.trim(),
             content,
-            coverImage: form.coverImage.trim(),
+            coverImage: coverValue,
             author: form.author.trim(),
             category: form.category.trim(),
             tags,
@@ -239,15 +248,26 @@ export default function AdminInsights() {
                                 placeholder="BRAND BUILDING"
                             />
                         </div>
-                        <div>
-                            <label className={labelClass}>Cover Image URL / Path *</label>
-                            <input
-                                required
-                                className={inputClass}
-                                value={form.coverImage}
-                                onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
+                        <div className="sm:col-span-2">
+                            <MediaPicker
+                                label="Featured Image *"
+                                value={
+                                    OBJECT_ID_RE.test(form.coverImage) ? form.coverImage : null
+                                }
+                                onChange={(mediaId) =>
+                                    setForm((prev) => ({ ...prev, coverImage: mediaId || "" }))
+                                }
+                                multiple={false}
+                                acceptedTypes={["image"]}
+                                defaultFolder="insights"
+                                helperText="Select an existing image or upload a new featured image (JPEG, PNG, WebP)."
                             />
-                            <MediaUrlNote />
+                            {form.coverImage && !OBJECT_ID_RE.test(form.coverImage) && (
+                                <p className="mt-1.5 text-xs text-amber-300">
+                                    Currently using legacy URL:{" "}
+                                    <span className="font-mono break-all">{form.coverImage}</span>
+                                </p>
+                            )}
                         </div>
                         <div>
                             <label className={labelClass}>Read Time</label>

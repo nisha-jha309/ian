@@ -289,7 +289,8 @@ export async function findMediaReferences(mediaDoc) {
     const filenameRegex = new RegExp(escapeRegex(mediaDoc.filename), "i");
     const urlRegex = new RegExp(escapeRegex(mediaDoc.url), "i");
 
-    const candidates = [idRegex, urlRegex, filenameRegex];
+    // Match exact stored Media IDs as well as resolved URLs and legacy filenames.
+    const candidates = [idStr, idRegex, urlRegex, filenameRegex];
 
     const [clients, works, insights, events] = await Promise.all([
         Client.countDocuments({

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Search, Pencil, Trash2, AlertCircle, Power } from "lucide-react";
-import { adminCmsApi } from "../../api/adminApi";
+import { adminCmsApi, resolveMediaUrl } from "../../api/adminApi";
+import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
     ConfirmDeleteModal,
-    MediaUrlNote,
     PaginationBar,
     StatusBadge,
     inputClass,
     labelClass,
 } from "../../components/admin/CmsUi";
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 const EMPTY_FORM = {
     name: "",
@@ -93,9 +95,16 @@ export default function AdminClients() {
             return;
         }
 
+        const logoValue = typeof form.logo === "string" ? form.logo.trim() : "";
+        if (!logoValue) {
+            setFormError("Client logo is required.");
+            setSaving(false);
+            return;
+        }
+
         const payload = {
             name: form.name.trim(),
-            logo: form.logo.trim(),
+            logo: logoValue,
             displayOrder: orderValue,
             isActive: Boolean(form.isActive),
         };
@@ -227,18 +236,23 @@ export default function AdminClients() {
                         </div>
 
                         <div className="sm:col-span-2">
-                            <label htmlFor="client-logo" className={labelClass}>
-                                Client Logo URL / Path *
-                            </label>
-                            <input
-                                id="client-logo"
-                                required
-                                className={inputClass}
-                                value={form.logo}
-                                onChange={(e) => setForm({ ...form, logo: e.target.value })}
-                                placeholder="/images/clients/logo.webp"
+                            <MediaPicker
+                                label="Client Logo *"
+                                value={OBJECT_ID_RE.test(form.logo) ? form.logo : null}
+                                onChange={(mediaId) =>
+                                    setForm((prev) => ({ ...prev, logo: mediaId || "" }))
+                                }
+                                multiple={false}
+                                acceptedTypes={["image"]}
+                                defaultFolder="clients"
+                                helperText="Select an existing image or upload a new logo (JPEG, PNG, WebP)."
                             />
-                            <MediaUrlNote />
+                            {form.logo && !OBJECT_ID_RE.test(form.logo) && (
+                                <p className="mt-1.5 text-xs text-amber-300">
+                                    Currently using legacy URL:{" "}
+                                    <span className="font-mono break-all">{form.logo}</span>. Select a media item above to replace it.
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex items-center gap-2 sm:col-span-2">
@@ -329,7 +343,7 @@ export default function AdminClients() {
                                         <td className="py-3 pr-4">
                                             <div className="flex h-10 w-20 items-center justify-center rounded-md border border-neutral-800 bg-white/95 p-1">
                                                 <img
-                                                    src={item.logo}
+                                                    src={resolveMediaUrl(item.logoUrl || item.logo)}
                                                     alt={item.name}
                                                     className="max-h-full max-w-full object-contain"
                                                 />

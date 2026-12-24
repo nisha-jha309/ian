@@ -7,6 +7,10 @@ import {
     parseListQuery,
     buildPaginatedResponse,
 } from "../utils/cmsHelpers.js";
+import {
+    assertValidMediaRef,
+    resolveMediaFields,
+} from "../utils/mediaReferences.js";
 
 function handleDuplicateDisplayOrder(error, displayOrder) {
     if (error?.code === 11000) {
@@ -42,12 +46,22 @@ export async function createClient(data) {
         );
     }
 
+    const validatedLogo = await assertValidMediaRef(data.logo, {
+        expectedType: "image",
+        label: "Client logo",
+        required: true,
+    });
+
     try {
-        return await Client.create({
+        const created = await Client.create({
             name: data.name,
-            logo: data.logo,
+            logo: validatedLogo,
             displayOrder: data.displayOrder,
             isActive: data.isActive ?? true,
+        });
+        return await resolveMediaFields(created.toObject(), {
+            singleFields: ["logo"],
+            publicOnly: false,
         });
     } catch (error) {
         handleDuplicateDisplayOrder(error, data.displayOrder);
@@ -88,7 +102,12 @@ export async function listClients(query, { publicOnly = false } = {}) {
         Client.countDocuments(filter),
     ]);
 
-    return buildPaginatedResponse(items, total, page, limit);
+    const resolvedItems = await resolveMediaFields(items, {
+        singleFields: ["logo"],
+        publicOnly,
+    });
+
+    return buildPaginatedResponse(resolvedItems, total, page, limit);
 }
 
 export async function getClientById(id) {
@@ -97,7 +116,10 @@ export async function getClientById(id) {
     if (!client) {
         throw new AppError("Client not found.", 404, "NOT_FOUND");
     }
-    return client;
+    return await resolveMediaFields(client, {
+        singleFields: ["logo"],
+        publicOnly: false,
+    });
 }
 
 export async function updateClient(id, data) {
@@ -105,7 +127,13 @@ export async function updateClient(id, data) {
 
     const updates = {};
     if (data.name !== undefined) updates.name = data.name;
-    if (data.logo !== undefined) updates.logo = data.logo;
+    if (data.logo !== undefined) {
+        updates.logo = await assertValidMediaRef(data.logo, {
+            expectedType: "image",
+            label: "Client logo",
+            required: true,
+        });
+    }
     if (data.isActive !== undefined) updates.isActive = data.isActive;
     if (data.displayOrder !== undefined) {
         // Ensure another client does not already own this displayOrder.
@@ -133,7 +161,10 @@ export async function updateClient(id, data) {
         if (!updated) {
             throw new AppError("Client not found.", 404, "NOT_FOUND");
         }
-        return updated;
+        return await resolveMediaFields(updated, {
+            singleFields: ["logo"],
+            publicOnly: false,
+        });
     } catch (error) {
         handleDuplicateDisplayOrder(error, data.displayOrder);
     }

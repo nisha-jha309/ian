@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2, AlertCircle, X } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { adminCmsApi } from "../../api/adminApi";
+import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
     ConfirmDeleteModal,
-    MediaUrlNote,
     PaginationBar,
     inputClass,
     labelClass,
 } from "../../components/admin/CmsUi";
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 const MAX_STATS_PER_POINT = 3;
 
@@ -24,75 +26,6 @@ function createEmptySummaryPoint(contentType = "description") {
         description: "",
         resultStats: contentType === "resultStats" ? [{ title: "", number: "" }] : [],
     };
-}
-
-function BannersField({ values, onChange }) {
-    const [draftUrl, setDraftUrl] = useState("");
-
-    const handleAdd = () => {
-        const trimmed = draftUrl.trim();
-        if (!trimmed) return;
-        onChange([...values, trimmed]);
-        setDraftUrl("");
-    };
-
-    const handleRemove = (index) => {
-        onChange(values.filter((_, idx) => idx !== index));
-    };
-
-    return (
-        <div className="space-y-2.5">
-            <label className={labelClass}>Banners (multiple images)</label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                    className={inputClass}
-                    value={draftUrl}
-                    onChange={(e) => setDraftUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAdd();
-                        }
-                    }}
-                    placeholder="https://... or /images/events/..."
-                />
-                <button
-                    type="button"
-                    onClick={handleAdd}
-                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-700"
-                >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Banner
-                </button>
-            </div>
-            <MediaUrlNote />
-
-            {values.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4 md:grid-cols-5">
-                    {values.map((url, idx) => (
-                        <div
-                            key={`${url}-${idx}`}
-                            className="relative overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950"
-                        >
-                            <img
-                                src={url}
-                                alt={`Banner ${idx + 1}`}
-                                className="h-24 w-full object-cover"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => handleRemove(idx)}
-                                className="absolute top-1.5 right-1.5 cursor-pointer rounded-full bg-black/80 p-1 text-white hover:bg-red-600"
-                                title="Remove banner"
-                            >
-                                <X className="h-3 w-3" />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
 }
 
 export default function AdminEvents() {
@@ -440,10 +373,27 @@ export default function AdminEvents() {
 
                     {/* 2. Banners */}
                     <div className="border-t border-neutral-800 pt-5">
-                        <BannersField
-                            values={form.banners}
-                            onChange={(next) => setForm((prev) => ({ ...prev, banners: next }))}
+                        <MediaPicker
+                            label="Banners (multiple images)"
+                            value={form.banners.filter((v) => OBJECT_ID_RE.test(v))}
+                            onChange={(mediaIds) =>
+                                setForm((prev) => ({
+                                    ...prev,
+                                    banners: [
+                                        ...prev.banners.filter((v) => !OBJECT_ID_RE.test(v)),
+                                        ...mediaIds,
+                                    ],
+                                }))
+                            }
+                            multiple={true}
+                            acceptedTypes={["image"]}
+                            defaultFolder="events"
                         />
+                        {form.banners.some((v) => !OBJECT_ID_RE.test(v)) && (
+                            <p className="mt-1.5 text-xs text-amber-300">
+                                Contains legacy URL banner(s) that remain preserved.
+                            </p>
+                        )}
                     </div>
 
                     {/* 3. Summary Points */}

@@ -1,11 +1,14 @@
 import { z } from "zod";
-import { isSafeUrlOrPath } from "../utils/cmsHelpers.js";
+import { isValidMediaRefOrLegacyUrl } from "../utils/mediaReferences.js";
 
 const safeImageField = z
     .string()
     .trim()
     .max(500)
-    .refine(isSafeUrlOrPath, "Logo must be a valid http(s) URL or relative /path.");
+    .refine(
+        isValidMediaRefOrLegacyUrl,
+        "Logo must be a selected media item or a valid http(s) URL / relative path."
+    );
 
 const displayOrderField = z
     .coerce.number({

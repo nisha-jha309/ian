@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { INSIGHT_STATUSES } from "../models/Insight.js";
-import { isSafeUrlOrPath } from "../utils/cmsHelpers.js";
+import { isValidMediaRefOrLegacyUrl } from "../utils/mediaReferences.js";
 
 const optionalSlugField = z
     .string()
@@ -14,7 +14,10 @@ const safeImageField = z
     .string()
     .trim()
     .max(500)
-    .refine(isSafeUrlOrPath, "Must be a valid http(s) URL or relative /path.");
+    .refine(
+        isValidMediaRefOrLegacyUrl,
+        "Must be a selected media item or a valid http(s) URL / relative path."
+    );
 
 const optionalDateField = z
     .union([z.string().trim(), z.null()])

@@ -7,6 +7,10 @@ import {
     parseListQuery,
     buildPaginatedResponse,
 } from "../utils/cmsHelpers.js";
+import {
+    assertValidMediaRef,
+    resolveMediaFields,
+} from "../utils/mediaReferences.js";
 
 function handleDuplicateSlug(error) {
     if (error?.code === 11000) {
@@ -28,8 +32,23 @@ export async function createInsight(data) {
     const publishedAt =
         data.publishedAt || (data.status === "published" ? new Date() : null);
 
+    const validatedCover = await assertValidMediaRef(data.coverImage, {
+        expectedType: "image",
+        label: "Featured image",
+        required: true,
+    });
+
     try {
-        return await Insight.create({ ...data, slug, publishedAt });
+        const created = await Insight.create({
+            ...data,
+            coverImage: validatedCover,
+            slug,
+            publishedAt,
+        });
+        return await resolveMediaFields(created.toObject(), {
+            singleFields: ["coverImage"],
+            publicOnly: false,
+        });
     } catch (error) {
         handleDuplicateSlug(error);
     }
@@ -85,7 +104,12 @@ export async function listInsights(query, { publicOnly = false } = {}) {
         Insight.countDocuments(filter),
     ]);
 
-    return buildPaginatedResponse(items, total, page, limit);
+    const resolvedItems = await resolveMediaFields(items, {
+        singleFields: ["coverImage"],
+        publicOnly,
+    });
+
+    return buildPaginatedResponse(resolvedItems, total, page, limit);
 }
 
 export async function getInsightById(id) {
@@ -94,7 +118,10 @@ export async function getInsightById(id) {
     if (!insight) {
         throw new AppError("Insight not found.", 404, "NOT_FOUND");
     }
-    return insight;
+    return await resolveMediaFields(insight, {
+        singleFields: ["coverImage"],
+        publicOnly: false,
+    });
 }
 
 export async function getPublishedInsightBySlug(slug) {
@@ -108,7 +135,10 @@ export async function getPublishedInsightBySlug(slug) {
     if (!insight) {
         throw new AppError("Insight not found.", 404, "NOT_FOUND");
     }
-    return insight;
+    return await resolveMediaFields(insight, {
+        singleFields: ["coverImage"],
+        publicOnly: true,
+    });
 }
 
 export async function updateInsight(id, data) {
@@ -121,6 +151,14 @@ export async function updateInsight(id, data) {
             throw new AppError("Invalid slug.", 400, "INVALID_SLUG");
         }
         updates.slug = normalizedSlug;
+    }
+
+    if (updates.coverImage !== undefined) {
+        updates.coverImage = await assertValidMediaRef(updates.coverImage, {
+            expectedType: "image",
+            label: "Featured image",
+            required: true,
+        });
     }
 
     if (updates.status === "published" && !updates.publishedAt) {
@@ -140,7 +178,10 @@ export async function updateInsight(id, data) {
         if (!updated) {
             throw new AppError("Insight not found.", 404, "NOT_FOUND");
         }
-        return updated;
+        return await resolveMediaFields(updated, {
+            singleFields: ["coverImage"],
+            publicOnly: false,
+        });
     } catch (error) {
         handleDuplicateSlug(error);
     }
