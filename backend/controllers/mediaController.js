@@ -87,8 +87,12 @@ export async function servePublicMedia(req, res) {
             ? req.query.variant.trim().toLowerCase()
             : "original";
 
-    const { absolutePath, mimeType, size } =
+    const { redirectUrl, absolutePath, mimeType, size } =
         await mediaService.resolvePublicMediaFile(req.params.id, variant);
+
+    if (redirectUrl) {
+        return res.redirect(302, redirectUrl);
+    }
 
     res.setHeader("Content-Type", mimeType);
     res.setHeader("Content-Length", String(size));

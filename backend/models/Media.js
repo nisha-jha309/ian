@@ -91,6 +91,12 @@ const mediaSchema = new mongoose.Schema(
             default: "general",
             index: true,
         },
+        provider: {
+            type: String,
+            enum: ["local", "vercel-blob"],
+            default: "local",
+            index: true,
+        },
         variants: {
             thumbnail: { type: mediaVariantSchema, default: undefined },
             card: { type: mediaVariantSchema, default: undefined },

@@ -23,6 +23,11 @@ import {
     resolveSafeStoragePath,
 } from "../utils/mediaStorage.js";
 import {
+    uploadBufferToBlob,
+    deleteBlobSafe,
+    cleanupBlobFiles,
+} from "../utils/vercelBlobStorage.js";
+import {
     escapeRegex,
     assertValidObjectId,
     parseListQuery,
@@ -31,7 +36,7 @@ import {
 import AppError from "../utils/AppError.js";
 
 const PUBLIC_MEDIA_PROJECTION =
-    "originalName filename url mimeType format resourceType size width height hasAlpha altText folder variants createdAt updatedAt";
+    "originalName filename url mimeType format resourceType size width height hasAlpha altText folder provider variants createdAt updatedAt";
 
 function buildPublicUrl(mediaId, variantName = null) {
     const { publicBasePath } = getMediaConfig();
@@ -58,6 +63,7 @@ function serializeMedia(doc) {
         hasAlpha: Boolean(doc.hasAlpha),
         altText: doc.altText || "",
         folder: doc.folder,
+        provider: doc.provider || "local",
         variants: doc.variants || undefined,
         uploadedBy: doc.uploadedBy ? String(doc.uploadedBy) : undefined,
         createdAt: doc.createdAt,
@@ -71,6 +77,7 @@ async function generateImageVariants({
     folder,
     mediaId,
     hasAlpha,
+    provider,
 }) {
     const { variants: variantCfg, limits } = getMediaConfig();
     const specs = [
@@ -79,7 +86,7 @@ async function generateImageVariants({
         { name: "large", maxWidth: variantCfg.large },
     ];
 
-    const writtenKeys = [];
+    const writtenTargets = [];
     const variantsMeta = {};
 
     for (const spec of specs) {
@@ -101,12 +108,24 @@ async function generateImageVariants({
             })
             .toBuffer({ resolveWithObject: true });
 
-        await saveBufferToStorage(variantKey, output.data);
-        writtenKeys.push(variantKey);
+        let variantUrl;
+        if (provider === "vercel-blob") {
+            const uploaded = await uploadBufferToBlob(
+                variantKey,
+                output.data,
+                "image/webp"
+            );
+            variantUrl = uploaded.url;
+            writtenTargets.push(uploaded.url);
+        } else {
+            await saveBufferToStorage(variantKey, output.data);
+            variantUrl = buildPublicUrl(mediaId, spec.name);
+            writtenTargets.push(variantKey);
+        }
 
         variantsMeta[spec.name] = {
             storageKey: variantKey,
-            url: buildPublicUrl(mediaId, spec.name),
+            url: variantUrl,
             width: output.info.width,
             height: output.info.height,
             size: output.info.size,
@@ -115,7 +134,7 @@ async function generateImageVariants({
         };
     }
 
-    return { variantsMeta, writtenKeys };
+    return { variantsMeta, writtenTargets };
 }
 
 export async function processAndStoreUpload(file, { folder, altText, uploadedBy }) {
@@ -132,7 +151,7 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
         );
     }
 
-    const { limits } = getMediaConfig();
+    const { limits, provider } = getMediaConfig();
     const maxBytes =
         detected.resourceType === "image"
             ? limits.maxImageBytes
@@ -146,7 +165,9 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
         );
     }
 
-    await ensureStorageDirectories();
+    if (provider === "local") {
+        await ensureStorageDirectories();
+    }
 
     const mediaId = new mongoose.Types.ObjectId();
     const filename = generateSafeFilename(detected.ext);
@@ -154,13 +175,14 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
     const storageKey = `${folder}/${filename}`;
     const originalName = sanitizeOriginalName(file.originalname);
 
-    const writtenKeys = [];
+    const writtenTargets = [];
 
     try {
         let width = null;
         let height = null;
         let hasAlpha = false;
         let variantsMeta = undefined;
+        let publicUrl = buildPublicUrl(String(mediaId));
 
         if (detected.resourceType === "image") {
             let metadata;
@@ -200,8 +222,18 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
             height = metadata.height;
             hasAlpha = Boolean(metadata.hasAlpha);
 
-            await saveBufferToStorage(storageKey, file.buffer);
-            writtenKeys.push(storageKey);
+            if (provider === "vercel-blob") {
+                const uploaded = await uploadBufferToBlob(
+                    storageKey,
+                    file.buffer,
+                    detected.mimeType
+                );
+                publicUrl = uploaded.url;
+                writtenTargets.push(uploaded.url);
+            } else {
+                await saveBufferToStorage(storageKey, file.buffer);
+                writtenTargets.push(storageKey);
+            }
 
             const generated = await generateImageVariants({
                 sourceBuffer: file.buffer,
@@ -209,13 +241,24 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
                 folder,
                 mediaId: String(mediaId),
                 hasAlpha,
+                provider,
             });
             variantsMeta = generated.variantsMeta;
-            writtenKeys.push(...generated.writtenKeys);
+            writtenTargets.push(...generated.writtenTargets);
         } else {
             // Video upload: store original without image processing.
-            await saveBufferToStorage(storageKey, file.buffer);
-            writtenKeys.push(storageKey);
+            if (provider === "vercel-blob") {
+                const uploaded = await uploadBufferToBlob(
+                    storageKey,
+                    file.buffer,
+                    detected.mimeType
+                );
+                publicUrl = uploaded.url;
+                writtenTargets.push(uploaded.url);
+            } else {
+                await saveBufferToStorage(storageKey, file.buffer);
+                writtenTargets.push(storageKey);
+            }
         }
 
         const doc = await Media.create({
@@ -223,7 +266,7 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
             originalName,
             filename,
             storageKey,
-            url: buildPublicUrl(String(mediaId)),
+            url: publicUrl,
             mimeType: detected.mimeType,
             format: detected.format,
             resourceType: detected.resourceType,
@@ -233,14 +276,19 @@ export async function processAndStoreUpload(file, { folder, altText, uploadedBy 
             hasAlpha,
             altText: altText || "",
             folder,
+            provider,
             variants: variantsMeta,
             uploadedBy,
         });
 
         return serializeMedia(doc);
     } catch (error) {
-        // Guarantee cleanup of any partially written files on error.
-        await cleanupStoredFiles(writtenKeys);
+        // Guarantee cleanup of any partially written files/blobs on error.
+        if (provider === "vercel-blob") {
+            await cleanupBlobFiles(writtenTargets);
+        } else {
+            await cleanupStoredFiles(writtenTargets);
+        }
         throw error;
     }
 }
@@ -369,22 +417,33 @@ export async function deleteMedia(id) {
         );
     }
 
-    // Collect all physical files to remove (original + variants).
-    const keysToDelete = [doc.storageKey];
+    const docProvider = doc.provider || "local";
+
+    // Collect all physical files or blob URLs to remove (original + variants).
+    const targetsToDelete = [
+        docProvider === "vercel-blob" ? doc.url : doc.storageKey,
+    ];
     if (doc.variants) {
         for (const variantName of ["thumbnail", "card", "large"]) {
-            if (doc.variants[variantName]?.storageKey) {
-                keysToDelete.push(doc.variants[variantName].storageKey);
+            const v = doc.variants[variantName];
+            if (v) {
+                targetsToDelete.push(
+                    docProvider === "vercel-blob" ? v.url : v.storageKey
+                );
             }
         }
     }
 
     const deletionFailures = [];
-    for (const key of keysToDelete) {
+    for (const target of targetsToDelete) {
         try {
-            await deleteStoredFileSafe(key);
+            if (docProvider === "vercel-blob") {
+                await deleteBlobSafe(target);
+            } else {
+                await deleteStoredFileSafe(target);
+            }
         } catch {
-            deletionFailures.push(key);
+            deletionFailures.push(target);
         }
     }
 
@@ -411,7 +470,7 @@ export async function resolvePublicMediaFile(id, requestedVariant = "original") 
         : "original";
 
     const doc = await Media.findById(id)
-        .select("storageKey mimeType format size resourceType variants")
+        .select("storageKey url mimeType format size resourceType provider variants")
         .lean();
 
     if (!doc) {
@@ -420,6 +479,7 @@ export async function resolvePublicMediaFile(id, requestedVariant = "original") 
 
     let target = {
         storageKey: doc.storageKey,
+        url: doc.url,
         mimeType: doc.mimeType,
         size: doc.size,
     };
@@ -431,8 +491,17 @@ export async function resolvePublicMediaFile(id, requestedVariant = "original") 
     ) {
         target = {
             storageKey: doc.variants[variant].storageKey,
+            url: doc.variants[variant].url,
             mimeType: doc.variants[variant].mimeType,
             size: doc.variants[variant].size,
+        };
+    }
+
+    if ((doc.provider || "local") === "vercel-blob") {
+        return {
+            redirectUrl: target.url,
+            mimeType: target.mimeType,
+            size: target.size,
         };
     }
 

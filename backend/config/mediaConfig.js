@@ -27,7 +27,19 @@ function parsePositiveInt(raw, fallback) {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+export const ALLOWED_MEDIA_PROVIDERS = ["local", "vercel-blob"];
+
 export function getMediaConfig() {
+    const rawProvider = (process.env.MEDIA_STORAGE_PROVIDER || "local")
+        .trim()
+        .toLowerCase();
+
+    if (!ALLOWED_MEDIA_PROVIDERS.includes(rawProvider)) {
+        throw new Error(
+            `Invalid MEDIA_STORAGE_PROVIDER "${rawProvider}". Allowed values: ${ALLOWED_MEDIA_PROVIDERS.join(", ")}.`
+        );
+    }
+
     const rawRoot = process.env.MEDIA_STORAGE_PATH?.trim();
     // Default local storage is placed OUTSIDE backend/ source directory.
     const storageRoot = rawRoot
@@ -36,11 +48,18 @@ export function getMediaConfig() {
 
     const backupsRoot = path.resolve(storageRoot, "..", "backups");
 
+    const mediaBaseUrl = (process.env.MEDIA_BASE_URL || "")
+        .trim()
+        .replace(/\/+$/, "");
+
     const publicBasePath = (process.env.MEDIA_PUBLIC_BASE_URL || "/api/media")
         .trim()
         .replace(/\/+$/, "");
 
     return {
+        provider: rawProvider,
+        blobToken: (process.env.BLOB_READ_WRITE_TOKEN || "").trim(),
+        mediaBaseUrl,
         storageRoot,
         backupsRoot,
         publicBasePath,
