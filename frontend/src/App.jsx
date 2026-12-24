@@ -23,6 +23,7 @@ import AdminWorks from "./pages/admin/AdminWorks";
 import AdminInsights from "./pages/admin/AdminInsights";
 import AdminJobs from "./pages/admin/AdminJobs";
 import AdminEvents from "./pages/admin/AdminEvents";
+import AdminMediaLibrary from "./pages/admin/AdminMediaLibrary";
 
 function PublicLayout() {
   return (
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="insights" element={<AdminInsights />} />
             <Route path="jobs" element={<AdminJobs />} />
             <Route path="events" element={<AdminEvents />} />
+            <Route path="media" element={<AdminMediaLibrary />} />
             <Route
               path="settings/security"
               element={<AdminSecuritySettings />}

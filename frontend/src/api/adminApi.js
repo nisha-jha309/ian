@@ -141,3 +141,35 @@ export const adminCmsApi = {
     jobs: createResourceApi("/admin/jobs"),
     events: createResourceApi("/admin/events"),
 };
+
+/**
+ * Resolves a backend-returned relative media URL (e.g. "/api/media/<id>")
+ * against the configured API origin so previews work in dev and production.
+ */
+export function resolveMediaUrl(url) {
+    if (!url || typeof url !== "string") return "";
+    if (/^https?:\/\//i.test(url)) return url;
+
+    const base = API_BASE_URL.replace(/\/api\/?$/, "");
+    if (!base) return url;
+    return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+export const adminMediaApi = {
+    list: (params = {}) => adminApi.get("/admin/media", { params }),
+    getById: (id) => adminApi.get(`/admin/media/${id}`),
+    uploadSingle: (formData, onUploadProgress) =>
+        adminApi.post("/admin/media/upload", formData, {
+            headers: { "Content-Type": "multipart/form-data" },
+            timeout: 120000,
+            onUploadProgress,
+        }),
+    uploadMultiple: (formData, onUploadProgress) =>
+        adminApi.post("/admin/media/upload-multiple", formData, {
+            headers: { "Content-Type": "multipart/form-data" },
+            timeout: 180000,
+            onUploadProgress,
+        }),
+    update: (id, payload) => adminApi.patch(`/admin/media/${id}`, payload),
+    remove: (id) => adminApi.delete(`/admin/media/${id}`),
+};

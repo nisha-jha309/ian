@@ -8,6 +8,7 @@ import {
     FileText,
     Users,
     Calendar,
+    Images,
 } from "lucide-react";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 
@@ -68,6 +69,13 @@ export default function AdminLayout() {
                             >
                                 <Calendar className="h-4 w-4" />
                                 Events
+                            </NavLink>
+                            <NavLink
+                                to="/admin/media"
+                                className={navLinkClass}
+                            >
+                                <Images className="h-4 w-4" />
+                                Media Library
                             </NavLink>
                             <NavLink
                                 to="/admin/settings/security"
