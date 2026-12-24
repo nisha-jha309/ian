@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 
 import { getSecurityConfig } from "./config/security.js";
+import connectDB from "./config/db.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import adminCmsRoutes from "./routes/adminCmsRoutes.js";
 import publicCmsRoutes from "./routes/publicCmsRoutes.js";
@@ -76,6 +77,16 @@ app.get("/api/health", (_req, res) => {
         success: true,
         message: "CMS API is running successfully",
     });
+});
+
+// Ensure MongoDB is connected on serverless cold starts (no-op when already connected on a normal server)
+app.use("/api", async (_req, _res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        next(error);
+    }
 });
 
 // Single-admin authentication routes
