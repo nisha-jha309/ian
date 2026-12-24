@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { adminCmsApi } from "../../api/adminApi";
 import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
     ConfirmDeleteModal,
     PaginationBar,
+    StatusBadge,
     inputClass,
     labelClass,
 } from "../../components/admin/CmsUi";
@@ -15,6 +16,8 @@ const MAX_STATS_PER_POINT = 3;
 
 const EMPTY_FORM = {
     name: "",
+    displayOrder: "",
+    isActive: true,
     banners: [],
     summaryPoints: [],
 };
@@ -33,6 +36,8 @@ export default function AdminEvents() {
     const [pagination, setPagination] = useState(null);
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
+    const [visibilityFilter, setVisibilityFilter] = useState("");
+    const [togglingId, setTogglingId] = useState(null);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -52,8 +57,9 @@ export default function AdminEvents() {
         setLoading(true);
         setError("");
         try {
-            const params = { page, limit: 10 };
+            const params = { page, limit: 10, sortBy: "displayOrder", sortOrder: "asc" };
             if (search.trim()) params.search = search.trim();
+            if (visibilityFilter) params.isActive = visibilityFilter;
             const { data } = await adminCmsApi.events.list(params);
             setItems(data.items || []);
             setPagination(data.pagination || null);
@@ -62,7 +68,7 @@ export default function AdminEvents() {
         } finally {
             setLoading(false);
         }
-    }, [page, search]);
+    }, [page, search, visibilityFilter]);
 
     useEffect(() => {
         loadEvents();
@@ -79,6 +85,8 @@ export default function AdminEvents() {
         setEditingId(item._id);
         setForm({
             name: item.name || "",
+            displayOrder: item.displayOrder ?? "",
+            isActive: item.isActive !== false,
             banners: Array.isArray(item.banners) ? item.banners : [],
             summaryPoints: Array.isArray(item.summaryPoints)
                 ? item.summaryPoints.map((pt) => ({
@@ -215,6 +223,11 @@ export default function AdminEvents() {
             return { error: "Event name is required." };
         }
 
+        const displayOrder = Number(form.displayOrder);
+        if (!Number.isInteger(displayOrder) || displayOrder < 1) {
+            return { error: "Display order must be a positive integer (1 or greater)." };
+        }
+
         const banners = form.banners.map((u) => u.trim()).filter(Boolean);
         const summaryPoints = [];
 
@@ -267,7 +280,35 @@ export default function AdminEvents() {
             }
         }
 
-        return { payload: { name, banners, summaryPoints } };
+        return {
+            payload: {
+                name,
+                displayOrder,
+                isActive: Boolean(form.isActive),
+                banners,
+                summaryPoints,
+            },
+        };
+    };
+
+    const handleToggleVisibility = async (item) => {
+        setTogglingId(item._id);
+        setError("");
+        setFeedback("");
+        try {
+            const nextState = !item.isActive;
+            await adminCmsApi.events.update(item._id, { isActive: nextState });
+            setFeedback(
+                nextState
+                    ? `${item.name} is now visible on the website.`
+                    : `${item.name} is now hidden from the website.`
+            );
+            loadEvents();
+        } catch (err) {
+            setError(err.response?.data?.message || "Failed to update event visibility.");
+        } finally {
+            setTogglingId(null);
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -356,19 +397,52 @@ export default function AdminEvents() {
                         </div>
                     )}
 
-                    {/* 1. Name */}
-                    <div>
-                        <label htmlFor="event-name" className={labelClass}>
-                            Name *
-                        </label>
-                        <input
-                            id="event-name"
-                            required
-                            className={inputClass}
-                            value={form.name}
-                            onChange={(e) => setForm({ ...form, name: e.target.value })}
-                            placeholder="Delhi Daredevil IPL Road Show"
-                        />
+                    {/* 1. Name, Display Order & Visibility */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                            <label htmlFor="event-name" className={labelClass}>
+                                Name *
+                            </label>
+                            <input
+                                id="event-name"
+                                required
+                                className={inputClass}
+                                value={form.name}
+                                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                placeholder="Delhi Daredevil IPL Road Show"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="event-order" className={labelClass}>
+                                Display Order * (unique positive integer)
+                            </label>
+                            <input
+                                id="event-order"
+                                type="number"
+                                min={1}
+                                step={1}
+                                required
+                                className={inputClass}
+                                value={form.displayOrder}
+                                onChange={(e) =>
+                                    setForm({ ...form, displayOrder: e.target.value })
+                                }
+                                placeholder="1"
+                            />
+                        </div>
+                        <div className="flex items-center gap-2 pt-5">
+                            <input
+                                id="event-active"
+                                type="checkbox"
+                                checked={form.isActive}
+                                onChange={(e) =>
+                                    setForm({ ...form, isActive: e.target.checked })
+                                }
+                            />
+                            <label htmlFor="event-active" className="text-sm text-neutral-300">
+                                Visible on public website (uncheck to hide)
+                            </label>
+                        </div>
                     </div>
 
                     {/* 2. Banners */}
@@ -590,17 +664,31 @@ export default function AdminEvents() {
             )}
 
             <div className="space-y-4 rounded-xl border border-neutral-800 bg-neutral-900 p-5">
-                <div className="relative">
-                    <Search className="absolute top-2.5 left-3 h-4 w-4 text-neutral-500" />
-                    <input
-                        className={`${inputClass} pl-9`}
-                        placeholder="Search events by name…"
-                        value={search}
+                <div className="flex flex-col gap-3 sm:flex-row">
+                    <div className="relative flex-1">
+                        <Search className="absolute top-2.5 left-3 h-4 w-4 text-neutral-500" />
+                        <input
+                            className={`${inputClass} pl-9`}
+                            placeholder="Search events by name…"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                        />
+                    </div>
+                    <select
+                        className={`${inputClass} sm:w-44`}
+                        value={visibilityFilter}
                         onChange={(e) => {
-                            setSearch(e.target.value);
+                            setVisibilityFilter(e.target.value);
                             setPage(1);
                         }}
-                    />
+                    >
+                        <option value="">All visibility</option>
+                        <option value="true">Visible</option>
+                        <option value="false">Hidden</option>
+                    </select>
                 </div>
 
                 {error && (
@@ -618,15 +706,20 @@ export default function AdminEvents() {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b border-neutral-800 text-xs text-neutral-400 uppercase">
                                 <tr>
+                                    <th className="py-3 pr-4">Order</th>
                                     <th className="py-3 pr-4">Name</th>
                                     <th className="py-3 pr-4">Banners</th>
                                     <th className="py-3 pr-4">Summary Points</th>
+                                    <th className="py-3 pr-4">Visibility</th>
                                     <th className="py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-neutral-800">
                                 {items.map((item) => (
                                     <tr key={item._id} className="hover:bg-white/[0.02]">
+                                        <td className="py-3 pr-4 text-neutral-300">
+                                            {item.displayOrder}
+                                        </td>
                                         <td className="py-3 pr-4 font-medium text-white">
                                             {item.name}
                                         </td>
@@ -638,6 +731,11 @@ export default function AdminEvents() {
                                                 ? item.summaryPoints.length
                                                 : 0}
                                         </td>
+                                        <td className="py-3 pr-4">
+                                            <StatusBadge
+                                                status={item.isActive ? "active" : "inactive"}
+                                            />
+                                        </td>
                                         <td className="py-3 text-right">
                                             <div className="inline-flex items-center gap-1.5">
                                                 <button
@@ -647,6 +745,29 @@ export default function AdminEvents() {
                                                     title="Edit"
                                                 >
                                                     <Pencil className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={togglingId === item._id}
+                                                    onClick={() => handleToggleVisibility(item)}
+                                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition disabled:opacity-50 ${
+                                                        item.isActive
+                                                            ? "border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
+                                                            : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15"
+                                                    }`}
+                                                    title={item.isActive ? "Hide" : "Unhide"}
+                                                >
+                                                    {item.isActive ? (
+                                                        <>
+                                                            <EyeOff className="h-3.5 w-3.5" />
+                                                            Hide
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Eye className="h-3.5 w-3.5" />
+                                                            Unhide
+                                                        </>
+                                                    )}
                                                 </button>
                                                 <button
                                                     type="button"

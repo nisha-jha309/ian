@@ -46,6 +46,14 @@ const summaryPointSchema = z.discriminatedUnion("contentType", [
     resultStatsSummaryPointSchema,
 ]);
 
+const displayOrderField = z
+    .coerce.number({
+        invalid_type_error: "Display order must be a positive integer.",
+    })
+    .int("Display order must be a positive integer.")
+    .min(1, "Display order must be a positive integer (1 or greater).")
+    .max(1000000, "Display order is too large.");
+
 export const createEventSchema = z
     .object({
         name: z.string().trim().min(1, "Event name is required.").max(200),
@@ -59,6 +67,8 @@ export const createEventSchema = z
             .max(20, "Maximum of 20 summary points allowed.")
             .optional()
             .default([]),
+        displayOrder: displayOrderField,
+        isActive: z.boolean().optional().default(true),
     })
     .strict();
 

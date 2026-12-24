@@ -93,6 +93,22 @@ const eventSchema = new mongoose.Schema(
             type: [summaryPointSchema],
             default: [],
         },
+        displayOrder: {
+            type: Number,
+            required: true,
+            unique: true,
+            min: 1,
+            validate: {
+                validator: Number.isInteger,
+                message: "Display order must be a positive integer.",
+            },
+        },
+        isActive: {
+            type: Boolean,
+            required: true,
+            default: true,
+            index: true,
+        },
     },
     {
         timestamps: true,
