@@ -140,6 +140,20 @@ export const adminCmsApi = {
     insights: createResourceApi("/admin/insights"),
     jobs: createResourceApi("/admin/jobs"),
     events: createResourceApi("/admin/events"),
+    pages: {
+        list: () => adminApi.get("/admin/pages"),
+        getByKey: (pageKey) => adminApi.get(`/admin/pages/${pageKey}`),
+        updateSection: (pageKey, sectionKey, payload) =>
+            adminApi.patch(
+                `/admin/pages/${pageKey}/sections/${sectionKey}`,
+                payload
+            ),
+        updateVisibility: (pageKey, sectionKey, isVisible) =>
+            adminApi.patch(
+                `/admin/pages/${pageKey}/sections/${sectionKey}/visibility`,
+                { isVisible }
+            ),
+    },
 };
 
 /**

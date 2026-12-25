@@ -16,6 +16,7 @@ import {
     listPublicEvents,
     getPublicEventBySlug,
 } from "../controllers/eventController.js";
+import { getPublicPage } from "../controllers/pageController.js";
 
 const router = Router();
 
@@ -33,5 +34,7 @@ router.get("/jobs/:slug", getPublicJobBySlug);
 
 router.get("/events", listPublicEvents);
 router.get("/events/:slug", getPublicEventBySlug);
+
+router.get("/pages/:pageKey", getPublicPage);
 
 export default router;

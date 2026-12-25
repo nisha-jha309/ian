@@ -19,6 +19,9 @@ import { createJobSchema, updateJobSchema } from "../validators/jobValidator.js"
 import * as eventCtrl from "../controllers/eventController.js";
 import { createEventSchema, updateEventSchema } from "../validators/eventValidator.js";
 
+import * as pageCtrl from "../controllers/pageController.js";
+import { updateVisibilitySchema } from "../validators/pageValidator.js";
+
 const router = Router();
 
 // Strictly enforce existing auth, rate limit, Origin, and CSRF protection on all admin CMS APIs.
@@ -61,5 +64,15 @@ router.post("/events", validateBody(createEventSchema), eventCtrl.createEvent);
 router.get("/events/:id", eventCtrl.getEvent);
 router.patch("/events/:id", validateBody(updateEventSchema), eventCtrl.updateEvent);
 router.delete("/events/:id", eventCtrl.deleteEvent);
+
+// Page Management (Direct Live CMS)
+router.get("/pages", pageCtrl.listAdminPages);
+router.get("/pages/:pageKey", pageCtrl.getAdminPage);
+router.patch("/pages/:pageKey/sections/:sectionKey", pageCtrl.updatePageSection);
+router.patch(
+    "/pages/:pageKey/sections/:sectionKey/visibility",
+    validateBody(updateVisibilitySchema),
+    pageCtrl.updatePageSectionVisibility
+);
 
 export default router;

@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
     ShieldCheck,
     LayoutDashboard,
+    LayoutTemplate,
     LogOut,
     Building2,
     Briefcase,
@@ -40,6 +41,13 @@ export default function AdminLayout() {
                             <NavLink to="/admin" end className={navLinkClass}>
                                 <LayoutDashboard className="h-4 w-4" />
                                 Dashboard
+                            </NavLink>
+                            <NavLink
+                                to="/admin/pages"
+                                className={navLinkClass}
+                            >
+                                <LayoutTemplate className="h-4 w-4" />
+                                Pages
                             </NavLink>
                             <NavLink
                                 to="/admin/clients"

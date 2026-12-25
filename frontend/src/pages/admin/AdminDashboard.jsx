@@ -4,6 +4,7 @@ import {
     ShieldAlert,
     Clock,
     User,
+    LayoutTemplate,
     Building2,
     Briefcase,
     FileText,
@@ -104,8 +105,9 @@ export default function AdminDashboard() {
                 <h2 className="text-lg font-semibold text-white">
                     Content Management
                 </h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {[
+                        { to: "/admin/pages", label: "Pages", desc: "Manage all 5 site pages", icon: LayoutTemplate },
                         { to: "/admin/clients", label: "Clients", desc: "Logos & brands", icon: Building2 },
                         { to: "/admin/works", label: "Works", desc: "Portfolio & case studies", icon: Briefcase },
                         { to: "/admin/insights", label: "Insights", desc: "Articles & SEO", icon: FileText },
