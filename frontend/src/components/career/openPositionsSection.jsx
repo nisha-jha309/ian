@@ -7,14 +7,13 @@ const API_BASE_URL =
 
 const departments = [
     "All",
-    "360 Media",
-    "Advertising Services",
-    "Advisory & Consulting",
-    "Design & Content",
-    "Marketing Transformation",
-    "Performance Marketing",
-    "Platform Creation & MarTech",
-    "Search Growth Systems",
+    "Client Partnership",
+    "Creative",
+    "Managed Services",
+    "Program Delivery",
+    "Strategy",
+    "Talent",
+    "Technology & Data",
 ];
 
 export default function OpenPositionsSection() {

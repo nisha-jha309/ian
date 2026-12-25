@@ -1,14 +1,13 @@
 import mongoose from "mongoose";
 
 export const JOB_DEPARTMENTS = [
-    "360 Media",
-    "Advertising Services",
-    "Advisory & Consulting",
-    "Design & Content",
-    "Marketing Transformation",
-    "Performance Marketing",
-    "Platform Creation & MarTech",
-    "Search Growth Systems",
+    "Client Partnership",
+    "Creative",
+    "Managed Services",
+    "Program Delivery",
+    "Strategy",
+    "Talent",
+    "Technology & Data",
 ];
 
 export const JOB_EMPLOYMENT_TYPES = [
