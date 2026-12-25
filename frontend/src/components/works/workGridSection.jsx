@@ -1,34 +1,99 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
-import { worksData } from "../../data/worksData";
+import { resolveMediaUrl } from "../../api/adminApi";
 
-const categories = [
-    "All Categories",
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+const BENTO_SPANS = [
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-6",
+    "lg:col-span-4",
+    "lg:col-span-2",
+    "lg:col-span-4",
+    "lg:col-span-6",
+    "lg:col-span-2",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+];
+
+const DEFAULT_CATEGORIES = [
     "Campaigns",
     "Films",
     "Brand & Creative",
     "Digital",
-];
-const industries = [
-    "All Industries",
-    "Automotive",
-    "FMCG",
-    "Healthcare",
-    "Real Estate",
-    "Tech & Infra",
+    "Other",
 ];
 
 export default function WorkGridSection() {
+    const [works, setWorks] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [selectedCategory, setSelectedCategory] = useState("All Categories");
     const [selectedIndustry, setSelectedIndustry] = useState("All Industries");
     const [visibleCount, setVisibleCount] = useState(18);
+
+    useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+
+        axios
+            .get(`${API_BASE_URL}/public/works`, {
+                params: { page: 1, limit: 50 },
+            })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                setWorks(
+                    items.map((item, idx) => ({
+                        id: item._id || item.slug,
+                        slug: item.slug || "",
+                        title: item.title || "",
+                        description: item.description || "",
+                        category: item.category || "",
+                        industry: item.industry || "",
+                        image: resolveMediaUrl(item.image),
+                        span: BENTO_SPANS[idx % BENTO_SPANS.length],
+                    }))
+                );
+            })
+            .catch(() => {
+                if (!cancelled) setWorks([]);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const categories = useMemo(() => {
+        const dynamic = works.map((w) => w.category).filter(Boolean);
+        return ["All Categories", ...new Set([...DEFAULT_CATEGORIES, ...dynamic])];
+    }, [works]);
+
+    const industries = useMemo(() => {
+        const dynamic = works.map((w) => w.industry).filter(Boolean);
+        return ["All Industries", ...new Set(dynamic)];
+    }, [works]);
 
     const isFiltered =
         selectedCategory !== "All Categories" ||
         selectedIndustry !== "All Industries";
 
-    const filteredWorks = worksData.filter((item) => {
+    const filteredWorks = works.filter((item) => {
         const matchCategory =
             selectedCategory === "All Categories" ||
             item.category === selectedCategory;
@@ -134,6 +199,10 @@ export default function WorkGridSection() {
                                 </div>
                             </Link>
                         ))}
+                    </div>
+                ) : loading ? (
+                    <div className="py-16 text-center text-sm text-[#555555]">
+                        Loading works…
                     </div>
                 ) : (
                     <div className="py-16 text-center text-sm text-[#555555]">

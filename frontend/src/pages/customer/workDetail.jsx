@@ -1,19 +1,107 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import axios from "axios";
 import { Play, X, ArrowLeft, Building2, Compass, Users } from "lucide-react";
-import { worksData } from "../../data/worksData";
+import { resolveMediaUrl } from "../../api/adminApi";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 const highlightIcons = [Building2, Compass, Users];
+
+function mapWorkDetail(item) {
+    if (!item) return null;
+
+    const highlights = Array.isArray(item.highlights)
+        ? item.highlights.map((h) => ({
+            label: h.title || h.label || "",
+            value: h.description || h.value || "",
+        }))
+        : [];
+
+    const details = Array.isArray(item.summaryPoints)
+        ? item.summaryPoints.map((p) => ({
+            heading: p.title || p.heading || "",
+            text: p.description || p.text || "",
+        }))
+        : [];
+
+    const eventBanners = Array.isArray(item.eventBanners)
+        ? item.eventBanners
+            .filter(Boolean)
+            .map((url, idx) => ({
+                id: `${item._id || item.slug}-banner-${idx}`,
+                image: resolveMediaUrl(url),
+                alt: `${item.title} Event Banner ${idx + 1}`,
+            }))
+        : [];
+
+    const posters = Array.isArray(item.posters)
+        ? item.posters
+            .filter(Boolean)
+            .map((url, idx) => ({
+                id: `${item._id || item.slug}-poster-${idx}`,
+                image: resolveMediaUrl(url),
+                alt: `${item.title} Poster ${idx + 1}`,
+            }))
+        : [];
+
+    const testimonial =
+        typeof item.testimonial === "string" && item.testimonial.trim()
+            ? { quote: item.testimonial.trim(), author: "", role: "" }
+            : item.testimonial && typeof item.testimonial === "object" && item.testimonial.quote
+                ? item.testimonial
+                : null;
+
+    return {
+        id: item._id || item.slug,
+        slug: item.slug || "",
+        title: item.title || "",
+        description: item.description || "",
+        category: item.category || "",
+        industry: item.industry || "",
+        image: resolveMediaUrl(item.image),
+        heroImage: resolveMediaUrl(item.image),
+        heroVideo: item.video ? resolveMediaUrl(item.video) : "",
+        executiveSummary: item.description || "",
+        featuredVisual: item.featuredVisual ? resolveMediaUrl(item.featuredVisual) : "",
+        highlights: highlights.length > 0 ? highlights : null,
+        details: details.length > 0 ? details : null,
+        eventBanners,
+        posters,
+        results: item.result || "",
+        testimonial,
+    };
+}
 
 export default function WorkDetail() {
     const { slug } = useParams();
     const [isVideoOpen, setIsVideoOpen] = useState(false);
-
-    const work = worksData.find((item) => item.slug === slug);
+    const [work, setWork] = useState(null);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         window.scrollTo(0, 0);
         setIsVideoOpen(false);
+        let cancelled = false;
+        setLoading(true);
+
+        axios
+            .get(`${API_BASE_URL}/public/works/${encodeURIComponent(slug || "")}`)
+            .then(({ data }) => {
+                if (cancelled) return;
+                setWork(mapWorkDetail(data?.data));
+            })
+            .catch(() => {
+                if (!cancelled) setWork(null);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
     }, [slug]);
 
     useEffect(() => {
@@ -31,6 +119,14 @@ export default function WorkDetail() {
             window.removeEventListener("keydown", handleKeyDown);
         };
     }, [isVideoOpen]);
+
+    if (loading) {
+        return (
+            <main className="flex min-h-[60vh] flex-col items-center justify-center bg-[#F5F5F5] px-4 text-center font-['Outfit',sans-serif]">
+                <p className="text-sm text-[#555555]">Loading project…</p>
+            </main>
+        );
+    }
 
     if (!work) {
         return (
@@ -260,14 +356,20 @@ export default function WorkDetail() {
                                 “{work.testimonial.quote}”
                             </blockquote>
 
-                            <div className="mt-5 sm:mt-6">
-                                <p className="font-['Outfit',sans-serif] text-xs font-medium text-white sm:text-sm">
-                                    {work.testimonial.author}
-                                </p>
-                                <p className="mt-0.5 text-[11px] font-light text-white/60 sm:text-xs">
-                                    {work.testimonial.role}
-                                </p>
-                            </div>
+                            {(work.testimonial.author || work.testimonial.role) && (
+                                <div className="mt-5 sm:mt-6">
+                                    {work.testimonial.author && (
+                                        <p className="font-['Outfit',sans-serif] text-xs font-medium text-white sm:text-sm">
+                                            {work.testimonial.author}
+                                        </p>
+                                    )}
+                                    {work.testimonial.role && (
+                                        <p className="mt-0.5 text-[11px] font-light text-white/60 sm:text-xs">
+                                            {work.testimonial.role}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </section>
                 )}

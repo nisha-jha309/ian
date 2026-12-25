@@ -1,64 +1,58 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import keyProject1 from "../../assets/images/whatWeDo/keyProject1.webp"
-import keyProject2 from "../../assets/images/whatWeDo/keyProject2.webp"
-import keyProject3 from "../../assets/images/whatWeDo/keyProject3.webp"
-import keyProject4 from "../../assets/images/whatWeDo/keyProject4.webp"
-import keyProject5 from "../../assets/images/whatWeDo/keyProject5.webp"
-import keyProject6 from "../../assets/images/whatWeDo/keyProject6.webp"
+import axios from "axios";
+import { resolveMediaUrl } from "../../api/adminApi";
 
-const categories = ["CAMPAIGNS", "FILMS"];
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const projects = [
-    // Row 1 (3 equal columns)
-    {
-        id: 1,
-        title: "JCB Heavy Machinery",
-        category: "CAMPAIGNS",
-        image: keyProject1,
-        span: "lg:col-span-4",
-    },
-    {
-        id: 2,
-        title: "Corporate Launch Event",
-        category: "CAMPAIGNS",
-        image: keyProject2,
-        span: "lg:col-span-4",
-    },
-    {
-        id: 3,
-        title: "300,000 Milestone Campaign",
-        category: "CAMPAIGNS",
-        image: keyProject3,
-        span: "lg:col-span-4",
-    },
-
-    // Row 2 (Asymmetric: Wide + Medium + Square)
-    {
-        id: 4,
-        title: "HMD Healthcare",
-        category: "FILMS",
-        image: keyProject4,
-        span: "lg:col-span-5",
-    },
-    {
-        id: 5,
-        title: "Surya Campaign",
-        category: "FILMS",
-        image: keyProject5,
-        span: "lg:col-span-4",
-    },
-    {
-        id: 6,
-        title: "Gravity Product Showcase",
-        category: "CAMPAIGNS",
-        image: keyProject6,
-        span: "lg:col-span-3",
-    },
+const KEY_PROJECT_SPANS = [
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-4",
+    "lg:col-span-5",
+    "lg:col-span-4",
+    "lg:col-span-3",
 ];
 
 export default function KeyProjectsSection() {
+    const [projects, setProjects] = useState([]);
     const [activeCategory, setActiveCategory] = useState("ALL");
+
+    useEffect(() => {
+        let cancelled = false;
+
+        axios
+            .get(`${API_BASE_URL}/public/works`, {
+                params: { page: 1, limit: 50, isKeyProject: true },
+            })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                setProjects(
+                    items.map((item, idx) => ({
+                        id: item._id || item.slug,
+                        slug: item.slug || "",
+                        title: item.title || "",
+                        category: (item.category || "").toUpperCase(),
+                        image: resolveMediaUrl(item.image),
+                        span: KEY_PROJECT_SPANS[idx % KEY_PROJECT_SPANS.length],
+                    }))
+                );
+            })
+            .catch(() => {
+                if (!cancelled) setProjects([]);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const categories = useMemo(() => {
+        const dynamic = [...new Set(projects.map((p) => p.category).filter(Boolean))];
+        return dynamic.length > 0 ? dynamic : ["CAMPAIGNS", "FILMS"];
+    }, [projects]);
 
     const filteredProjects =
         activeCategory === "ALL"
@@ -105,7 +99,7 @@ export default function KeyProjectsSection() {
                     {filteredProjects.map((project) => (
                         <Link
                             key={project.id}
-                            to={`/work/${project.id}`}
+                            to={`/work/${project.slug}`}
                             className={`group relative block aspect-[16/10] w-full overflow-hidden bg-[#222222] sm:aspect-auto sm:h-[220px] lg:h-[260px] xl:h-[310px] 2xl:h-[350px] ${activeCategory === "ALL" ? project.span : "lg:col-span-4"
                                 }`}
                         >
