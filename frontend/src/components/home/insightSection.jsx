@@ -1,10 +1,82 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import { ArrowUpRight } from "lucide-react";
-import { insightsData } from "../../data/insightsData";
+import { resolveMediaUrl } from "../../api/adminApi";
 
-export default function InsightsSection() {
-    const featuredPost = insightsData[0];
-    const secondaryPosts = insightsData.slice(1, 3);
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+function formatInsightDate(value) {
+    if (!value) return "";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+}
+
+function mapInsight(item) {
+    const content = Array.isArray(item?.content) ? item.content : [];
+    return {
+        id: item?._id || item?.slug,
+        slug: item?.slug || "",
+        title: item?.title || "",
+        category: item?.category || "",
+        date: formatInsightDate(item?.publishedAt || item?.createdAt),
+        readTime: item?.readTime || "",
+        author: item?.author || "",
+        image: resolveMediaUrl(item?.coverImage),
+        excerpt: item?.excerpt || content[0] || "",
+    };
+}
+
+export default function InsightsSection({ section }) {
+    const [insights, setInsights] = useState([]);
+
+    const heading = section?.content?.heading || "INSIGHTS";
+    const ctaLabel = section?.content?.ctaLabel || "VIEW ALL INSIGHTS";
+    const ctaLink = section?.content?.ctaLink || "/insights";
+    const sectionItems = Array.isArray(section?.items) ? section.items : null;
+    const limit = section?.cmsConfig?.limit || 3;
+
+    useEffect(() => {
+        if (section?.isVisible === false) return;
+
+        if (sectionItems) {
+            setInsights(sectionItems.map(mapInsight));
+            return;
+        }
+
+        let cancelled = false;
+
+        axios
+            .get(`${API_BASE_URL}/public/insights`, {
+                params: { page: 1, limit, sortBy: "displayOrder", sortOrder: "asc" },
+            })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                setInsights(items.map(mapInsight));
+            })
+            .catch(() => {
+                if (!cancelled) setInsights([]);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [section?.isVisible, sectionItems, limit]);
+
+    if (section?.isVisible === false) return null;
+
+    const visiblePosts = insights.slice(0, limit);
+    const featuredPost = visiblePosts[0];
+    const secondaryPosts = visiblePosts.slice(1);
+
+    if (!featuredPost) return null;
 
     return (
         <section className="w-full bg-[#111111] font-['Outfit',sans-serif] text-white">
@@ -14,7 +86,7 @@ export default function InsightsSection() {
                     {/* Left Side: Vertical INSIGHTS Title on Desktop, Horizontal on Mobile */}
                     <div className="flex shrink-0 items-center lg:items-start lg:justify-center">
                         <h2 className="text-[40px] leading-none font-semibold tracking-[0.06em] text-white uppercase sm:text-[56px] lg:text-[96px] lg:[writing-mode:vertical-rl] lg:rotate-180 xl:text-[120px] 2xl:text-[138px]">
-                            INSIGHTS
+                            {heading}
                         </h2>
                     </div>
 
@@ -122,10 +194,10 @@ export default function InsightsSection() {
                 {/* Bottom CTA Button */}
                 <div className="mt-10 flex justify-center sm:mt-12 lg:mt-14">
                     <Link
-                        to="/insights"
+                        to={ctaLink}
                         className="inline-flex items-center justify-center rounded-full border border-white/70 px-7 py-3 text-xs font-semibold tracking-wider text-white uppercase transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FECC00] hover:bg-[#FECC00] hover:text-[#111111] sm:px-8 sm:py-3.5"
                     >
-                        VIEW ALL INSIGHTS
+                        {ctaLabel}
                     </Link>
                 </div>
             </div>

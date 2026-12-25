@@ -28,15 +28,39 @@ const BENTO_SPANS = [
     "lg:col-span-4",
 ];
 
-export default function WorksSection() {
+export default function WorksSection({ section }) {
     const [works, setWorks] = useState([]);
 
+    const heading = section?.content?.heading || "WORKS";
+    const ctaLabel = section?.content?.ctaLabel || "VIEW ALL WORK";
+    const ctaLink = section?.content?.ctaLink || "/work";
+    const sectionItems = Array.isArray(section?.items) ? section.items : null;
+    const limit = section?.cmsConfig?.limit || 18;
+
     useEffect(() => {
+        if (section?.isVisible === false) return;
+
+        if (sectionItems) {
+            setWorks(
+                sectionItems.map((item, idx) => ({
+                    id: item._id || item.slug,
+                    slug: item.slug || "",
+                    title: item.title || "",
+                    description: item.description || "",
+                    category: item.category || "",
+                    industry: item.industry || "",
+                    image: resolveMediaUrl(item.image),
+                    span: BENTO_SPANS[idx % BENTO_SPANS.length],
+                }))
+            );
+            return;
+        }
+
         let cancelled = false;
 
         axios
             .get(`${API_BASE_URL}/public/works`, {
-                params: { page: 1, limit: 18 },
+                params: { page: 1, limit },
             })
             .then(({ data }) => {
                 if (cancelled) return;
@@ -61,9 +85,11 @@ export default function WorksSection() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [section?.isVisible, sectionItems, limit]);
 
-    const visibleWorks = works.slice(0, 18);
+    if (section?.isVisible === false) return null;
+
+    const visibleWorks = works.slice(0, limit);
 
     return (
         <section className="w-full bg-[#F5F5F5] font-['Outfit',sans-serif] text-[#111111]">
@@ -71,7 +97,7 @@ export default function WorksSection() {
                 {/* Section Heading */}
                 <div className="mb-8 text-center sm:mb-10 lg:mb-12">
                     <h2 className="text-[32px] leading-tight font-normal tracking-wide uppercase sm:text-[44px] lg:text-[56px]">
-                        WORKS
+                        {heading}
                     </h2>
                 </div>
 
@@ -118,10 +144,10 @@ export default function WorksSection() {
                 {/* Bottom CTA Button */}
                 <div className="mt-10 flex justify-center sm:mt-12 lg:mt-14">
                     <Link
-                        to="/work"
+                        to={ctaLink}
                         className="inline-flex items-center justify-center rounded-full border border-[#111111] bg-[#FECC00] px-7 py-3 font-['Outfit',sans-serif] text-xs font-semibold tracking-wider text-[#111111] uppercase transition-colors duration-200 hover:bg-[#111111] hover:text-[#FECC00] sm:px-8 sm:py-3.5"
                     >
-                        VIEW ALL WORK
+                        {ctaLabel}
                     </Link>
                 </div>
             </div>

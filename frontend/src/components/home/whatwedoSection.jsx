@@ -12,8 +12,18 @@ import {
     Store,
     Signpost,
 } from "lucide-react";
+import { resolveCmsMedia } from "../../hooks/usePublicPage";
 
-const services = [
+const ICON_MAP = {
+    Lightbulb,
+    Megaphone,
+    MonitorSmartphone,
+    Clapperboard,
+    Store,
+    Signpost,
+};
+
+const defaultServices = [
     {
         icon: Lightbulb,
         title: "Brand & Creative",
@@ -52,7 +62,7 @@ const services = [
     },
 ];
 
-const products = [
+const defaultProducts = [
     {
         id: "mply",
         logo: mplyLogo,
@@ -82,7 +92,48 @@ const products = [
 const STICKY_BASE_TOP = 96;
 const STICKY_STEP = 20;
 
-export default function WhatWeDoSection() {
+export default function WhatWeDoSection({ section }) {
+    if (section?.isVisible === false) return null;
+
+    const c = section?.content || {};
+    const eyebrow = c.eyebrow || "WHAT WE DO";
+    const heading = c.heading || "FROM THE FIRST\nTHOUGHT TO THE\nFINAL EXECUTION.";
+    const description =
+        c.description ||
+        "Infinity brings together the capabilities brands need to communicate effectively across audiences, markets and mediums.";
+    const ctaLabel = c.ctaLabel || "EXPLORE WHAT WE DO";
+    const ctaLink = c.ctaLink || "/what-we-do";
+    const services =
+        Array.isArray(c.services) && c.services.length > 0
+            ? c.services.map((svc) => ({
+                  icon: ICON_MAP[svc.icon] || Lightbulb,
+                  title: svc.title || "",
+                  description: svc.description || "",
+              }))
+            : defaultServices;
+    const productsHeading =
+        c.productsHeading || "BUILT FROM REAL\nAGENCY EXPERIENCE";
+    const productsDescription =
+        c.productsDescription ||
+        "Alongside our advertising services, Infinity develops focused products that solve specific marketing and operational challenges.";
+    const products =
+        Array.isArray(c.products) && c.products.length > 0
+            ? c.products.map((prod, idx) => {
+                  const fallback = defaultProducts[idx] || defaultProducts[0];
+                  return {
+                      id: prod.id || prod.headingLine1 || idx,
+                      logo: resolveCmsMedia(prod.logo, fallback.logo),
+                      logoAlt: prod.logoAlt || fallback.logoAlt,
+                      headingLine1: prod.headingLine1 || fallback.headingLine1,
+                      headingLine2: prod.headingLine2 ?? fallback.headingLine2,
+                      description: prod.description || fallback.description,
+                      buttonText: prod.buttonText || fallback.buttonText,
+                      link: prod.link || fallback.link,
+                      image: resolveCmsMedia(prod.image, fallback.image),
+                  };
+              })
+            : defaultProducts;
+
     return (
         <section className="w-full overflow-x-clip bg-[#212121] font-['Inter',sans-serif] text-white">
             <div className="mx-auto w-full max-w-[1820px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-[80px]">
@@ -90,30 +141,25 @@ export default function WhatWeDoSection() {
                 <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-start lg:gap-10">
                     <div className="w-full lg:w-[42%]">
                         <p className="mb-3 font-['Outfit',sans-serif] text-xs font-medium tracking-wider text-white/80 uppercase sm:text-sm">
-                            WHAT WE DO
+                            {eyebrow}
                         </p>
-                        <h2 className="text-[32px] leading-[1.12] font-normal tracking-tight uppercase sm:text-[42px] lg:text-[44px] xl:text-[56px]">
-                            FROM THE FIRST
-                            <br />
-                            THOUGHT TO THE
-                            <br />
-                            FINAL EXECUTION.
+                        <h2 className="whitespace-pre-line text-[32px] leading-[1.12] font-normal tracking-tight uppercase sm:text-[42px] lg:text-[44px] xl:text-[56px]">
+                            {heading}
                         </h2>
                     </div>
 
                     <div className="w-full lg:w-[34%] lg:pt-8">
                         <p className="max-w-[440px] text-sm leading-relaxed font-light text-white/80 sm:text-base xl:text-[18px]">
-                            Infinity brings together the capabilities brands need to
-                            communicate effectively across audiences, markets and mediums.
+                            {description}
                         </p>
                     </div>
 
                     <div className="flex shrink-0 lg:justify-end lg:pt-8">
                         <Link
-                            to="/what-we-do"
+                            to={ctaLink}
                             className="group inline-flex items-center gap-2 font-['Outfit',sans-serif] text-xs font-semibold tracking-wider text-white uppercase transition-colors duration-200 hover:text-[#FECC00] sm:text-sm"
                         >
-                            <span>EXPLORE WHAT WE DO</span>
+                            <span>{ctaLabel}</span>
                             <ArrowUpRight
                                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                                 strokeWidth={2}
@@ -149,14 +195,11 @@ export default function WhatWeDoSection() {
                 {/* ================= PART 2: BUILT FROM REAL AGENCY EXPERIENCE ================= */}
                 <div className="mt-20 sm:mt-24 lg:mt-32">
                     <div className="mx-auto mb-10 max-w-[680px] text-center sm:mb-14">
-                        <h2 className="text-[28px] leading-tight font-normal tracking-wide uppercase sm:text-[38px] lg:text-[46px]">
-                            BUILT FROM REAL
-                            <br />
-                            AGENCY EXPERIENCE
+                        <h2 className="whitespace-pre-line text-[28px] leading-tight font-normal tracking-wide uppercase sm:text-[38px] lg:text-[46px]">
+                            {productsHeading}
                         </h2>
                         <p className="mt-3 text-xs leading-relaxed font-light text-white/70 sm:mt-4 sm:text-sm lg:text-base">
-                            Alongside our advertising services, Infinity develops focused
-                            products that solve specific marketing and operational challenges.
+                            {productsDescription}
                         </p>
                     </div>
 

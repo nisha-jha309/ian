@@ -15,16 +15,36 @@ const KEY_PROJECT_SPANS = [
     "lg:col-span-3",
 ];
 
-export default function KeyProjectsSection() {
+export default function KeyProjectsSection({ section }) {
     const [projects, setProjects] = useState([]);
     const [activeCategory, setActiveCategory] = useState("ALL");
 
+    const heading = section?.content?.heading || "KEY\nPROJECTS";
+    const sectionItems = Array.isArray(section?.items) ? section.items : null;
+    const limit = section?.cmsConfig?.limit || 50;
+
     useEffect(() => {
+        if (section?.isVisible === false) return;
+
+        if (sectionItems) {
+            setProjects(
+                sectionItems.map((item, idx) => ({
+                    id: item._id || item.slug,
+                    slug: item.slug || "",
+                    title: item.title || "",
+                    category: (item.category || "").toUpperCase(),
+                    image: resolveMediaUrl(item.image),
+                    span: KEY_PROJECT_SPANS[idx % KEY_PROJECT_SPANS.length],
+                }))
+            );
+            return;
+        }
+
         let cancelled = false;
 
         axios
             .get(`${API_BASE_URL}/public/works`, {
-                params: { page: 1, limit: 50, isKeyProject: true },
+                params: { page: 1, limit, isKeyProject: true },
             })
             .then(({ data }) => {
                 if (cancelled) return;
@@ -47,12 +67,14 @@ export default function KeyProjectsSection() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [section?.isVisible, sectionItems, limit]);
 
     const categories = useMemo(() => {
         const dynamic = [...new Set(projects.map((p) => p.category).filter(Boolean))];
         return dynamic.length > 0 ? dynamic : ["CAMPAIGNS", "FILMS"];
     }, [projects]);
+
+    if (section?.isVisible === false) return null;
 
     const filteredProjects =
         activeCategory === "ALL"
@@ -65,10 +87,8 @@ export default function KeyProjectsSection() {
             <div className="mx-auto w-full max-w-[1820px] px-4 py-12 sm:px-6 sm:py-16 md:px-10 lg:px-[80px] lg:py-[80px]">
                 {/* Header & Category Pills */}
                 <div className="mb-8 flex flex-col items-center text-center sm:mb-10 lg:mb-12">
-                    <h2 className="text-[32px] leading-[1.08] font-normal tracking-wide uppercase sm:text-[44px] lg:text-[56px]">
-                        KEY
-                        <br />
-                        PROJECTS
+                    <h2 className="whitespace-pre-line text-[32px] leading-[1.08] font-normal tracking-wide uppercase sm:text-[44px] lg:text-[56px]">
+                        {heading}
                     </h2>
 
                     {/* Filter Pills */}

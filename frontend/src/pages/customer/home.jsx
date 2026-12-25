@@ -5,17 +5,20 @@ import WorksSection from "../../components/home/workSection";
 import WhatWeDoSection from "../../components/home/whatwedoSection";
 import AboutSection from "../../components/home/aboutSection";
 import InsightsSection from "../../components/home/insightSection";
+import { usePublicPage } from "../../hooks/usePublicPage";
 
 export default function Home() {
+    const { sectionsByKey } = usePublicPage("home");
+
     return (
         <main className="w-full overflow-x-clip">
-            <HomeBanner />
-            <IntroSection />
-            <ClientsSection />
-            <WorksSection />
-            <WhatWeDoSection />
-            <AboutSection />
-            <InsightsSection />
+            <HomeBanner section={sectionsByKey["hero-banner"]} />
+            <IntroSection section={sectionsByKey["intro"]} />
+            <ClientsSection section={sectionsByKey["clients"]} />
+            <WorksSection section={sectionsByKey["works"]} />
+            <WhatWeDoSection section={sectionsByKey["what-we-do"]} />
+            <AboutSection section={sectionsByKey["about"]} />
+            <InsightsSection section={sectionsByKey["insights"]} />
         </main>
     );
 }

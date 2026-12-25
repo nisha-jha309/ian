@@ -1,4 +1,4 @@
-const capabilities = [
+const defaultCapabilities = [
     {
         number: "01",
         title: "Brand & Creative",
@@ -98,7 +98,21 @@ const capabilities = [
     },
 ];
 
-export default function AboutWorkSection() {
+export default function AboutWorkSection({ section }) {
+    if (section?.isVisible === false) return null;
+
+    const c = section?.content || {};
+    const leftIntro =
+        c.leftIntro ||
+        "When human imagination meets AI intelligence, possibilities expand. Together, they inspire bolder ideas, unlock smarter solutions, and create brand experiences that feel more meaningful, personal, and impactful.";
+    const headline =
+        c.headline ||
+        "HUMAN CREATIVITY AND AI\nINTELLIGENCE WORKING TOGETHER\nTO CREATE SMARTER, MORE\nMEANINGFUL BRAND EXPERIENCES.";
+    const capabilities =
+        Array.isArray(c.capabilities) && c.capabilities.length > 0
+            ? c.capabilities
+            : defaultCapabilities;
+
     return (
         <section className="w-full bg-[#EFEFEF] font-['Inter',sans-serif] text-[#111111]">
             {/* Desktop: px-[80px] py-[80px] | Responsive on smaller devices */}
@@ -108,20 +122,14 @@ export default function AboutWorkSection() {
                     {/* Left Small Paragraph */}
                     <div className="w-full lg:w-[24%] lg:pt-2">
                         <p className="max-w-[340px] text-xs leading-relaxed font-normal text-[#444444] sm:text-sm">
-                            When human imagination meets AI intelligence, possibilities
-                            expand. Together, they inspire bolder ideas, unlock smarter
-                            solutions, and create brand experiences that feel more meaningful,
-                            personal, and impactful.
+                            {leftIntro}
                         </p>
                     </div>
 
                     {/* Right Large Headline */}
                     <div className="w-full lg:w-[70%] lg:text-right">
-                        <h2 className="font-['Outfit',sans-serif] text-[28px] leading-[1.12] font-normal tracking-tight text-[#111111] uppercase sm:text-[38px] md:text-[46px] lg:text-[44px] xl:text-[56px] 2xl:text-[64px]">
-                            HUMAN CREATIVITY AND AI
-                            <br className="hidden sm:block" /> INTELLIGENCE WORKING TOGETHER
-                            <br className="hidden sm:block" /> TO CREATE SMARTER, MORE
-                            <br className="hidden sm:block" /> MEANINGFUL BRAND EXPERIENCES.
+                        <h2 className="whitespace-pre-line font-['Outfit',sans-serif] text-[28px] leading-[1.12] font-normal tracking-tight text-[#111111] uppercase sm:text-[38px] md:text-[46px] lg:text-[44px] xl:text-[56px] 2xl:text-[64px]">
+                            {headline}
                         </h2>
                     </div>
                 </div>

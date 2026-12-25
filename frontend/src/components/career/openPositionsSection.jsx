@@ -16,18 +16,41 @@ const departments = [
     "Technology & Data",
 ];
 
-export default function OpenPositionsSection() {
+export default function OpenPositionsSection({ section }) {
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedDept, setSelectedDept] = useState("All");
 
+    const heading = section?.content?.heading || "YOUR NEXT JOB.";
+    const emptyMessage =
+        section?.content?.emptyMessage ||
+        "No open roles right now. Check back soon!";
+    const sectionItems = Array.isArray(section?.items) ? section.items : null;
+    const limit = section?.cmsConfig?.limit || 50;
+
     useEffect(() => {
+        if (section?.isVisible === false) return;
+
+        if (sectionItems) {
+            setJobs(
+                sectionItems.map((item) => ({
+                    id: item._id || item.slug,
+                    slug: item.slug || "",
+                    title: item.title || "",
+                    department: item.department || "",
+                    applicationStatus: item.applicationStatus || "open",
+                }))
+            );
+            setLoading(false);
+            return;
+        }
+
         let cancelled = false;
         setLoading(true);
 
         axios
             .get(`${API_BASE_URL}/public/jobs`, {
-                params: { page: 1, limit: 50, sortBy: "displayOrder", sortOrder: "asc" },
+                params: { page: 1, limit, sortBy: "displayOrder", sortOrder: "asc" },
             })
             .then(({ data }) => {
                 if (cancelled) return;
@@ -52,7 +75,9 @@ export default function OpenPositionsSection() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [section?.isVisible, sectionItems, limit]);
+
+    if (section?.isVisible === false) return null;
 
     const filteredJobs =
         selectedDept === "All"
@@ -65,7 +90,7 @@ export default function OpenPositionsSection() {
                 {/* Header + Role Count */}
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                     <h2 className="font-['Outfit',sans-serif] text-[34px] leading-none font-semibold tracking-tight uppercase sm:text-[50px] lg:text-[64px]">
-                        YOUR NEXT JOB.
+                        {heading}
                     </h2>
                     <span className="text-xs font-medium text-[#FECC00] sm:text-sm">
                         {filteredJobs.length} {filteredJobs.length === 1 ? "role" : "roles"}
@@ -130,7 +155,7 @@ export default function OpenPositionsSection() {
                     ) : (
                         <div className="rounded-xl bg-[#F5F3EE] px-6 py-10 text-center text-sm text-[#666666]">
                             {selectedDept === "All"
-                                ? "No open roles right now. Check back soon!"
+                                ? emptyMessage
                                 : `No open roles in ${selectedDept} right now. Check back soon!`}
                         </div>
                     )}

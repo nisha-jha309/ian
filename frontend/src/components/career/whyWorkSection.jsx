@@ -1,6 +1,14 @@
 import { Brain, Handshake, Sparkles, Lightbulb, Sun } from "lucide-react";
 
-const reasons = [
+const ICON_MAP = {
+    Brain,
+    Handshake,
+    Sparkles,
+    Lightbulb,
+    Sun,
+};
+
+const defaultReasons = [
     {
         icon: Brain,
         title: "Build Work People Remember",
@@ -38,13 +46,27 @@ const reasons = [
     },
 ];
 
-export default function WhyWorkSection() {
+export default function WhyWorkSection({ section }) {
+    if (section?.isVisible === false) return null;
+
+    const c = section?.content || {};
+    const heading = c.heading || "WHY WORK AT INFINITY";
+    const reasons =
+        Array.isArray(c.reasons) && c.reasons.length > 0
+            ? c.reasons.map((item) => ({
+                  icon: ICON_MAP[item.icon] || Sparkles,
+                  title: item.title || "",
+                  description: item.description || "",
+                  bullets: Array.isArray(item.bullets) ? item.bullets : [],
+              }))
+            : defaultReasons;
+
     return (
         <section className="w-full bg-white font-['Inter',sans-serif] text-[#111111]">
             <div className="mx-auto w-full max-w-[1820px] px-4 py-14 sm:px-6 sm:py-20 md:px-10 lg:px-16 lg:py-[90px] xl:px-[80px]">
                 {/* Heading */}
                 <h2 className="mb-10 font-['Outfit',sans-serif] text-[28px] leading-tight font-normal tracking-tight uppercase sm:mb-14 sm:text-[38px] lg:text-[46px]">
-                    WHY WORK AT INFINITY
+                    {heading}
                 </h2>
 
                 {/* 5-Item Grid (3 columns on desktop: 3 top, 2 bottom) */}
@@ -71,7 +93,7 @@ export default function WhyWorkSection() {
                                     </p>
                                 )}
 
-                                {item.bullets && (
+                                {item.bullets?.length > 0 && (
                                     <ul className="space-y-1.5 text-xs leading-relaxed font-normal text-[#444444] sm:text-sm">
                                         {item.bullets.map((point) => (
                                             <li key={point} className="flex items-start gap-2">

@@ -1,4 +1,4 @@
-const values = [
+const defaultValues = [
     {
         title: "WE STAY\nCURIOUS",
         description:
@@ -21,24 +21,44 @@ const values = [
     },
 ];
 
-export default function AboutStorySection() {
+const defaultStoryParagraphs = [
+    "Infinity was founded in 1999 with the ambition to build an agency that combined creative thinking with the ability to deliver in the real world.",
+    "Since then, we have worked with Indian and international brands across automotive, construction equipment, consumer durables, healthcare, technology, FMCG, real estate, government and institutional categories.",
+    "From campaigns and media to digital, films, experiences and national execution, we have continued to evolve with the industry while remaining accountable for the quality of the final work.",
+];
+
+export default function AboutStorySection({ section }) {
+    if (section?.isVisible === false) return null;
+
+    const c = section?.content || {};
+    const heading = c.heading || "WE ARE\nINFINITY.";
+    const introStatement =
+        c.introStatement ||
+        "an independent advertising agency built in India and working across ideas, media, markets and execution.";
+    const storyHeading = c.storyHeading || "OUR STORY";
+    const storyParagraphs =
+        Array.isArray(c.storyParagraphs) && c.storyParagraphs.length > 0
+            ? c.storyParagraphs
+            : defaultStoryParagraphs;
+    const values =
+        Array.isArray(c.values) && c.values.length > 0
+            ? c.values
+            : defaultValues;
+
     return (
         <section className="w-full bg-[#191919] font-['Inter',sans-serif] text-white">
             <div className="mx-auto w-full max-w-[1820px] px-4 py-14 sm:px-6 sm:py-20 md:px-10 lg:px-16 lg:py-24 xl:px-[100px]">
                 {/* Top Intro Row */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-10">
                     <div className="lg:col-span-4">
-                        <h1 className="font-['Outfit',sans-serif] text-[36px] leading-[1.05] font-semibold tracking-tight uppercase sm:text-[48px] lg:text-[56px] xl:text-[64px]">
-                            WE ARE
-                            <br />
-                            INFINITY.
+                        <h1 className="whitespace-pre-line font-['Outfit',sans-serif] text-[36px] leading-[1.05] font-semibold tracking-tight uppercase sm:text-[48px] lg:text-[56px] xl:text-[64px]">
+                            {heading}
                         </h1>
                     </div>
 
                     <div className="lg:col-span-8">
                         <p className="max-w-[780px] font-['Outfit',sans-serif] text-xl leading-snug font-light text-white/90 sm:text-2xl md:text-3xl lg:text-[32px] xl:text-[38px]">
-                            an independent advertising agency built in India and working
-                            across ideas, media, markets and execution.
+                            {introStatement}
                         </p>
                     </div>
                 </div>
@@ -47,27 +67,13 @@ export default function AboutStorySection() {
                 <div className="mt-12 grid grid-cols-1 lg:mt-20 lg:grid-cols-12 lg:gap-10">
                     <div className="lg:col-span-8 lg:col-start-5">
                         <h2 className="font-['Outfit',sans-serif] text-lg font-medium tracking-wider text-white uppercase sm:text-xl lg:text-2xl">
-                            OUR STORY
+                            {storyHeading}
                         </h2>
 
                         <div className="mt-5 max-w-[740px] space-y-5 text-sm leading-relaxed font-light text-white/75 sm:text-base lg:text-[16px] lg:leading-[1.7]">
-                            <p>
-                                Infinity was founded in 1999 with the ambition to build an
-                                agency that combined creative thinking with the ability to
-                                deliver in the real world.
-                            </p>
-                            <p>
-                                Since then, we have worked with Indian and international brands
-                                across automotive, construction equipment, consumer durables,
-                                healthcare, technology, FMCG, real estate, government and
-                                institutional categories.
-                            </p>
-                            <p>
-                                From campaigns and media to digital, films, experiences and
-                                national execution, we have continued to evolve with the
-                                industry while remaining accountable for the quality of the
-                                final work.
-                            </p>
+                            {storyParagraphs.map((paragraph, idx) => (
+                                <p key={idx}>{paragraph}</p>
+                            ))}
                         </div>
                     </div>
                 </div>

@@ -5,10 +5,30 @@ import { resolveMediaUrl } from "../../api/adminApi";
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-export default function ClientsSection() {
+export default function ClientsSection({ section }) {
     const [clients, setClients] = useState([]);
 
+    const heading = section?.content?.heading || "OUR CLIENTS";
+    const subheading =
+        section?.content?.subheading ?? "Trusted by Leading Brands Across Industries";
+    const sectionItems = Array.isArray(section?.items) ? section.items : null;
+
     useEffect(() => {
+        if (section?.isVisible === false) return;
+
+        if (sectionItems) {
+            setClients(
+                sectionItems
+                    .filter((client) => client?.name && client?.logo)
+                    .map((client) => ({
+                        id: client._id || client.name,
+                        name: client.name,
+                        logo: resolveMediaUrl(client.logo),
+                    }))
+            );
+            return;
+        }
+
         let cancelled = false;
 
         axios
@@ -35,7 +55,9 @@ export default function ClientsSection() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [section?.isVisible, sectionItems]);
+
+    if (section?.isVisible === false) return null;
 
     return (
         <section className="w-full bg-[#EEEEEE] font-['Outfit',sans-serif] text-[#111111]">
@@ -43,11 +65,13 @@ export default function ClientsSection() {
                 {/* Heading & Subheading */}
                 <div className="mb-10 text-center sm:mb-12 lg:mb-16">
                     <h2 className="text-[32px] leading-tight font-normal tracking-wide uppercase sm:text-[44px] lg:text-[56px]">
-                        OUR CLIENTS
+                        {heading}
                     </h2>
-                    <p className="mt-2 text-xs font-light text-[#444444] sm:text-sm lg:text-base">
-                        Trusted by Leading Brands Across Industries
-                    </p>
+                    {subheading && (
+                        <p className="mt-2 text-xs font-light text-[#444444] sm:text-sm lg:text-base">
+                            {subheading}
+                        </p>
+                    )}
                 </div>
 
                 {/* Marquee Container with Left & Right Fade Edges */}

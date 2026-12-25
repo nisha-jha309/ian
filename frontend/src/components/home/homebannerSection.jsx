@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
 import hero from "../../assets/images/home/banner/hero.webp";
+import { resolveCmsMedia } from "../../hooks/usePublicPage";
 
-const slides = [
+const defaultSlides = [
     {
         id: 1,
         type: "image",
@@ -29,15 +30,32 @@ const slides = [
     },
 ];
 
-export default function HomeBanner() {
+export default function HomeBanner({ section }) {
+    const slides =
+        Array.isArray(section?.content?.slides) && section.content.slides.length > 0
+            ? section.content.slides.map((slide, idx) => ({
+                  id: slide.id || idx + 1,
+                  type: slide.type === "video" ? "video" : "image",
+                  src: resolveCmsMedia(slide.media, hero),
+                  poster: slide.poster ? resolveCmsMedia(slide.poster, "") : undefined,
+                  alt: slide.alt || slide.subtitle || "Home Banner",
+                  highlight: slide.highlight || "",
+                  subtitle: slide.subtitle || "",
+              }))
+            : defaultSlides;
+
     const [current, setCurrent] = useState(0);
     const [isPlaying, setIsPlaying] = useState(true);
     const videoRefs = useRef([]);
     const touchStartX = useRef(0);
 
+    useEffect(() => {
+        if (current >= slides.length) setCurrent(0);
+    }, [current, slides.length]);
+
     const isFirstSlide = current === 0;
-    const isLastSlide = current === slides.length - 1;
-    const currentSlide = slides[current];
+    const isLastSlide = current >= slides.length - 1;
+    const currentSlide = slides[current] || slides[0];
 
     const prevSlide = () => {
         if (!isFirstSlide) setCurrent((prev) => prev - 1);
@@ -87,6 +105,8 @@ export default function HomeBanner() {
             if (diff < 0 && !isFirstSlide) prevSlide();
         }
     };
+
+    if (section?.isVisible === false) return null;
 
     return (
         <section

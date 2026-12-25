@@ -1,7 +1,22 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-export default function ContactForm() {
+const defaultAddressLines = [
+    "15D One Corporate Park, 10th Floor,",
+    "NH-44, Faridabad 121003, Haryana,",
+    "India.",
+];
+
+const defaultInquiryOptions = [
+    "Brand & Creative",
+    "Media Planning",
+    "Digital & Social",
+    "Films & Content",
+    "Experiences & Activations",
+    "Careers / General",
+];
+
+export default function ContactForm({ section }) {
     const [formData, setFormData] = useState({
         inquiryType: "",
         name: "",
@@ -10,6 +25,27 @@ export default function ContactForm() {
         phone: "",
         message: "",
     });
+
+    if (section?.isVisible === false) return null;
+
+    const c = section?.content || {};
+    const detailsHeading = c.detailsHeading || "CONTACT US";
+    const addressLines =
+        Array.isArray(c.addressLines) && c.addressLines.length > 0
+            ? c.addressLines
+            : defaultAddressLines;
+    const phoneLabel = c.phoneLabel ?? "Mob:";
+    const phoneValue = c.phoneValue || "+91 84484 41277";
+    const emailLabel = c.emailLabel ?? "Email:";
+    const emailValue = c.emailValue || "info@infinityadvt.com";
+    const formHeading = c.formHeading || "I'M INQUIRING";
+    const formHeadingItalic = c.formHeadingItalic ?? "ABOUT";
+    const inquiryOptions =
+        Array.isArray(c.inquiryOptions) && c.inquiryOptions.length > 0
+            ? c.inquiryOptions
+            : defaultInquiryOptions;
+    const submitLabel = c.submitLabel || "CONTACT US";
+    const phoneHref = `tel:${phoneValue.replace(/[^\d+]/g, "")}`;
 
     const handleChange = (e) => {
         setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -28,34 +64,35 @@ export default function ContactForm() {
                     <div className="flex flex-col gap-6 border-b border-white/15 pb-8 sm:flex-row sm:justify-between lg:col-span-4 lg:flex-col lg:justify-start lg:border-b-0 lg:pb-0 lg:pt-2">
                         <div>
                             <h3 className="font-['Outfit',sans-serif] text-xs font-semibold tracking-wider text-white uppercase sm:text-sm">
-                                CONTACT US
+                                {detailsHeading}
                             </h3>
                             <p className="mt-3 max-w-[300px] text-xs leading-relaxed font-light text-white/75 sm:mt-4 sm:text-sm xl:text-[15px]">
-                                15D One Corporate Park, 10th Floor,
-                                <br />
-                                NH-44, Faridabad 121003, Haryana,
-                                <br />
-                                India.
+                                {addressLines.map((line, idx) => (
+                                    <span key={idx}>
+                                        {line}
+                                        {idx < addressLines.length - 1 && <br />}
+                                    </span>
+                                ))}
                             </p>
                         </div>
 
                         <div className="space-y-1.5 text-xs font-light text-white/75 sm:text-sm xl:text-[15px]">
                             <p>
-                                Mob:{" "}
+                                {phoneLabel}{" "}
                                 <a
-                                    href="tel:+918448441277"
+                                    href={phoneHref}
                                     className="transition-colors duration-200 hover:text-[#FECC00]"
                                 >
-                                    +91 84484 41277
+                                    {phoneValue}
                                 </a>
                             </p>
                             <p>
-                                Email:{" "}
+                                {emailLabel}{" "}
                                 <a
-                                    href="mailto:info@infinityadvt.com"
+                                    href={`mailto:${emailValue}`}
                                     className="break-all transition-colors duration-200 hover:text-[#FECC00]"
                                 >
-                                    info@infinityadvt.com
+                                    {emailValue}
                                 </a>
                             </p>
                         </div>
@@ -64,7 +101,10 @@ export default function ContactForm() {
                     {/* Right Column: Inquiry Form */}
                     <div className="lg:col-span-8">
                         <h2 className="mb-6 font-['Outfit',sans-serif] text-xl font-light tracking-wide text-white uppercase sm:mb-8 sm:text-2xl md:text-3xl xl:text-[38px]">
-                            I'M INQUIRING <span className="italic">ABOUT</span>
+                            {formHeading}{" "}
+                            {formHeadingItalic && (
+                                <span className="italic">{formHeadingItalic}</span>
+                            )}
                         </h2>
 
                         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 lg:space-y-6">
@@ -80,14 +120,11 @@ export default function ContactForm() {
                                     <option value="" disabled>
                                         Select...
                                     </option>
-                                    <option value="Brand & Creative">Brand & Creative</option>
-                                    <option value="Media Planning">Media Planning</option>
-                                    <option value="Digital & Social">Digital & Social</option>
-                                    <option value="Films & Content">Films & Content</option>
-                                    <option value="Experiences & Activations">
-                                        Experiences & Activations
-                                    </option>
-                                    <option value="Careers / General">Careers / General</option>
+                                    {inquiryOptions.map((option) => (
+                                        <option key={option} value={option}>
+                                            {option}
+                                        </option>
+                                    ))}
                                 </select>
                                 <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-white/60" />
                             </div>
@@ -177,7 +214,7 @@ export default function ContactForm() {
                                     type="submit"
                                     className="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-white/60 px-8 py-3 font-['Outfit',sans-serif] text-xs font-semibold tracking-wider text-white uppercase transition-colors duration-200 hover:border-[#FECC00] hover:bg-[#FECC00] hover:text-[#111111] sm:w-auto sm:py-3.5"
                                 >
-                                    CONTACT US
+                                    {submitLabel}
                                 </button>
                             </div>
                         </form>
