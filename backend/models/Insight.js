@@ -64,6 +64,23 @@ const insightSchema = new mongoose.Schema(
             default: "",
             maxlength: 40,
         },
+        displayOrder: {
+            type: Number,
+            required: true,
+            min: 1,
+            default: 1,
+            index: true,
+            validate: {
+                validator: Number.isInteger,
+                message: "Display order must be a positive integer.",
+            },
+        },
+        isActive: {
+            type: Boolean,
+            required: true,
+            default: true,
+            index: true,
+        },
         status: {
             type: String,
             enum: INSIGHT_STATUSES,
@@ -86,7 +103,7 @@ const insightSchema = new mongoose.Schema(
     }
 );
 
-insightSchema.index({ status: 1, publishedAt: -1, createdAt: -1 });
+insightSchema.index({ status: 1, isActive: 1, displayOrder: 1, publishedAt: -1, createdAt: -1 });
 insightSchema.index({ title: 1 });
 
 const Insight = mongoose.model("Insight", insightSchema);

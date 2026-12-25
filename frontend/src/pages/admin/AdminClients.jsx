@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2, AlertCircle, Power } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { adminCmsApi, resolveMediaUrl } from "../../api/adminApi";
 import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
@@ -135,8 +135,8 @@ export default function AdminClients() {
             await adminCmsApi.clients.update(item._id, { isActive: nextState });
             setFeedback(
                 nextState
-                    ? `${item.name} is now active.`
-                    : `${item.name} has been deactivated.`
+                    ? `${item.name} is now visible (unhidden).`
+                    : `${item.name} has been hidden.`
             );
             loadClients();
         } catch (err) {
@@ -263,7 +263,7 @@ export default function AdminClients() {
                                 onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                             />
                             <label htmlFor="client-active" className="text-sm text-neutral-300">
-                                Active (visible on public website)
+                                Unhide (visible on public website)
                             </label>
                         </div>
                     </div>
@@ -310,8 +310,8 @@ export default function AdminClients() {
                         }}
                     >
                         <option value="">All statuses</option>
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
+                        <option value="true">Unhidden</option>
+                        <option value="false">Hidden</option>
                     </select>
                 </div>
 
@@ -352,7 +352,7 @@ export default function AdminClients() {
                                         <td className="py-3 pr-4 font-medium text-white">{item.name}</td>
                                         <td className="py-3 pr-4 text-neutral-300">{item.displayOrder}</td>
                                         <td className="py-3 pr-4">
-                                            <StatusBadge status={item.isActive ? "active" : "inactive"} />
+                                            <StatusBadge status={item.isActive ? "unhidden" : "hidden"} />
                                         </td>
                                         <td className="py-3 text-right">
                                             <div className="inline-flex items-center gap-1.5">
@@ -373,10 +373,19 @@ export default function AdminClients() {
                                                             ? "border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
                                                             : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15"
                                                     }`}
-                                                    title={item.isActive ? "Deactivate" : "Activate"}
+                                                    title={item.isActive ? "Hide" : "Unhide"}
                                                 >
-                                                    <Power className="h-3.5 w-3.5" />
-                                                    {item.isActive ? "Deactivate" : "Activate"}
+                                                    {item.isActive ? (
+                                                        <>
+                                                            <EyeOff className="h-3.5 w-3.5" />
+                                                            Hide
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Eye className="h-3.5 w-3.5" />
+                                                            Unhide
+                                                        </>
+                                                    )}
                                                 </button>
                                                 <button
                                                     type="button"

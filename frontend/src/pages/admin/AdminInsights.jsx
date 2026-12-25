@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { adminCmsApi } from "../../api/adminApi";
 import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
@@ -23,6 +23,8 @@ const EMPTY_FORM = {
     category: "",
     tagsText: "",
     readTime: "",
+    displayOrder: "",
+    isActive: true,
     status: "draft",
     publishedAt: "",
     metaTitle: "",
@@ -35,6 +37,7 @@ export default function AdminInsights() {
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
+    const [visibilityFilter, setVisibilityFilter] = useState("");
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -46,6 +49,8 @@ export default function AdminInsights() {
     const [saving, setSaving] = useState(false);
     const [formError, setFormError] = useState("");
 
+    const [togglingId, setTogglingId] = useState(null);
+
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState("");
@@ -54,9 +59,10 @@ export default function AdminInsights() {
         setLoading(true);
         setError("");
         try {
-            const params = { page, limit: 10 };
+            const params = { page, limit: 10, sortBy: "displayOrder", sortOrder: "asc" };
             if (search.trim()) params.search = search.trim();
             if (statusFilter) params.status = statusFilter;
+            if (visibilityFilter) params.isActive = visibilityFilter;
             const { data } = await adminCmsApi.insights.list(params);
             setItems(data.items || []);
             setPagination(data.pagination || null);
@@ -65,7 +71,7 @@ export default function AdminInsights() {
         } finally {
             setLoading(false);
         }
-    }, [page, search, statusFilter]);
+    }, [page, search, statusFilter, visibilityFilter]);
 
     useEffect(() => {
         loadInsights();
@@ -89,6 +95,8 @@ export default function AdminInsights() {
             category: item.category || "",
             tagsText: Array.isArray(item.tags) ? item.tags.join(", ") : "",
             readTime: item.readTime || "",
+            displayOrder: item.displayOrder ?? "",
+            isActive: item.isActive !== false,
             status: item.status || "draft",
             publishedAt: item.publishedAt ? item.publishedAt.slice(0, 10) : "",
             metaTitle: item.seo?.metaTitle || "",
@@ -120,6 +128,17 @@ export default function AdminInsights() {
             return;
         }
 
+        let displayOrder;
+        if (form.displayOrder !== "" && form.displayOrder !== null && form.displayOrder !== undefined) {
+            const parsedOrder = Number(form.displayOrder);
+            if (!Number.isInteger(parsedOrder) || parsedOrder < 1) {
+                setFormError("Display order must be a positive integer (1 or greater).");
+                setSaving(false);
+                return;
+            }
+            displayOrder = parsedOrder;
+        }
+
         const payload = {
             title: form.title.trim(),
             content,
@@ -128,6 +147,7 @@ export default function AdminInsights() {
             category: form.category.trim(),
             tags,
             readTime: form.readTime.trim(),
+            isActive: Boolean(form.isActive),
             status: form.status,
             publishedAt: form.publishedAt || null,
             seo: {
@@ -135,6 +155,7 @@ export default function AdminInsights() {
                 metaDescription: form.metaDescription.trim(),
             },
         };
+        if (displayOrder !== undefined) payload.displayOrder = displayOrder;
         if (form.slug.trim()) payload.slug = form.slug.trim();
 
         try {
@@ -151,6 +172,27 @@ export default function AdminInsights() {
             setFormError(err.response?.data?.message || "Failed to save insight.");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleToggleVisibility = async (item) => {
+        setTogglingId(item._id);
+        setError("");
+        setFeedback("");
+        try {
+            const currentlyVisible = item.isActive !== false;
+            const nextState = !currentlyVisible;
+            await adminCmsApi.insights.update(item._id, { isActive: nextState });
+            setFeedback(
+                nextState
+                    ? `"${item.title}" is now visible (unhidden).`
+                    : `"${item.title}" is now hidden.`
+            );
+            loadInsights();
+        } catch (err) {
+            setError(err.response?.data?.message || "Failed to update insight visibility.");
+        } finally {
+            setTogglingId(null);
         }
     };
 
@@ -278,6 +320,32 @@ export default function AdminInsights() {
                                 placeholder="7 min read"
                             />
                         </div>
+                        <div>
+                            <label htmlFor="insight-order" className={labelClass}>
+                                Display Order (unique positive integer, auto if blank)
+                            </label>
+                            <input
+                                id="insight-order"
+                                type="number"
+                                min={1}
+                                step={1}
+                                className={inputClass}
+                                value={form.displayOrder}
+                                onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+                                placeholder="1"
+                            />
+                        </div>
+                        <div className="flex items-center gap-2 sm:col-span-2">
+                            <input
+                                id="insight-visible"
+                                type="checkbox"
+                                checked={form.isActive}
+                                onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                            />
+                            <label htmlFor="insight-visible" className="text-sm text-neutral-300">
+                                Visible on public website (uncheck to hide)
+                            </label>
+                        </div>
                         <div className="sm:col-span-2">
                             <label className={labelClass}>Article Content (one paragraph per line) *</label>
                             <textarea
@@ -390,6 +458,18 @@ export default function AdminInsights() {
                             </option>
                         ))}
                     </select>
+                    <select
+                        className={`${inputClass} sm:w-44`}
+                        value={visibilityFilter}
+                        onChange={(e) => {
+                            setVisibilityFilter(e.target.value);
+                            setPage(1);
+                        }}
+                    >
+                        <option value="">All visibility</option>
+                        <option value="true">Unhidden</option>
+                        <option value="false">Hidden</option>
+                    </select>
                 </div>
 
                 {error && (
@@ -407,47 +487,81 @@ export default function AdminInsights() {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b border-neutral-800 text-xs text-neutral-400 uppercase">
                                 <tr>
+                                    <th className="py-3 pr-4">Order</th>
                                     <th className="py-3 pr-4">Title</th>
                                     <th className="py-3 pr-4">Category</th>
                                     <th className="py-3 pr-4">Author</th>
                                     <th className="py-3 pr-4">Status</th>
+                                    <th className="py-3 pr-4">Visibility</th>
                                     <th className="py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-neutral-800">
-                                {items.map((item) => (
-                                    <tr key={item._id} className="hover:bg-white/[0.02]">
-                                        <td className="py-3 pr-4 font-medium text-white">{item.title}</td>
-                                        <td className="py-3 pr-4 text-neutral-300">{item.category}</td>
-                                        <td className="py-3 pr-4 text-neutral-400">{item.author}</td>
-                                        <td className="py-3 pr-4">
-                                            <StatusBadge status={item.status} />
-                                        </td>
-                                        <td className="py-3 text-right">
-                                            <div className="inline-flex items-center gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openEdit(item)}
-                                                    className="cursor-pointer rounded-md border border-neutral-700 p-1.5 text-neutral-300 hover:bg-neutral-800"
-                                                    title="Edit"
-                                                >
-                                                    <Pencil className="h-3.5 w-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setDeleteError("");
-                                                        setDeleteTarget(item);
-                                                    }}
-                                                    className="cursor-pointer rounded-md border border-red-500/30 p-1.5 text-red-300 hover:bg-red-500/15"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                {items.map((item) => {
+                                    const isVisible = item.isActive !== false;
+                                    return (
+                                        <tr key={item._id} className="hover:bg-white/[0.02]">
+                                            <td className="py-3 pr-4 text-neutral-300">
+                                                {item.displayOrder ?? "-"}
+                                            </td>
+                                            <td className="py-3 pr-4 font-medium text-white">{item.title}</td>
+                                            <td className="py-3 pr-4 text-neutral-300">{item.category}</td>
+                                            <td className="py-3 pr-4 text-neutral-400">{item.author}</td>
+                                            <td className="py-3 pr-4">
+                                                <StatusBadge status={item.status} />
+                                            </td>
+                                            <td className="py-3 pr-4">
+                                                <StatusBadge status={isVisible ? "visible" : "hidden"} />
+                                            </td>
+                                            <td className="py-3 text-right">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openEdit(item)}
+                                                        className="cursor-pointer rounded-md border border-neutral-700 p-1.5 text-neutral-300 hover:bg-neutral-800"
+                                                        title="Edit"
+                                                    >
+                                                        <Pencil className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={togglingId === item._id}
+                                                        onClick={() => handleToggleVisibility(item)}
+                                                        className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition disabled:opacity-50 ${
+                                                            isVisible
+                                                                ? "border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
+                                                                : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15"
+                                                        }`}
+                                                        title={isVisible ? "Hide" : "Unhide"}
+                                                    >
+                                                        {isVisible ? (
+                                                            <>
+                                                                <EyeOff className="h-3.5 w-3.5" />
+                                                                Hide
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Eye className="h-3.5 w-3.5" />
+                                                                Unhide
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setDeleteError("");
+                                                            setDeleteTarget(item);
+                                                        }}
+                                                        className="cursor-pointer rounded-md border border-red-500/30 p-1.5 text-red-300 hover:bg-red-500/15"
+                                                        title="Delete"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

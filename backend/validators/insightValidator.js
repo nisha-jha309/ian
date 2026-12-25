@@ -29,6 +29,14 @@ const optionalDateField = z
     })
     .refine((val) => val !== "INVALID_DATE", "Invalid published date.");
 
+const displayOrderField = z
+    .coerce.number({
+        invalid_type_error: "Display order must be a positive integer.",
+    })
+    .int("Display order must be a positive integer.")
+    .min(1, "Display order must be a positive integer (1 or greater).")
+    .max(1000000, "Display order is too large.");
+
 const seoSchema = z
     .object({
         metaTitle: z.string().trim().max(160).optional().default(""),
@@ -49,6 +57,8 @@ export const createInsightSchema = z
         category: z.string().trim().min(1, "Category is required.").max(120),
         tags: z.array(z.string().trim().min(1).max(50)).max(20).optional().default([]),
         readTime: z.string().trim().max(40).optional().default(""),
+        displayOrder: displayOrderField.optional(),
+        isActive: z.boolean().optional().default(true),
         status: z.enum(INSIGHT_STATUSES).optional().default("draft"),
         publishedAt: optionalDateField,
         seo: seoSchema.optional().default({}),

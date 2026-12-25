@@ -1,13 +1,65 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import { ArrowUpRight } from "lucide-react";
-import { insightsData } from "../../data/insightsData";
+import { resolveMediaUrl } from "../../api/adminApi";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+function formatInsightDate(value) {
+    if (!value) return "";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+}
+
+function mapInsight(item) {
+    const content = Array.isArray(item?.content) ? item.content : [];
+    return {
+        id: item?._id || item?.slug,
+        slug: item?.slug || "",
+        title: item?.title || "",
+        category: item?.category || "",
+        date: formatInsightDate(item?.publishedAt || item?.createdAt),
+        readTime: item?.readTime || "",
+        author: item?.author || "",
+        image: resolveMediaUrl(item?.coverImage),
+        excerpt: item?.excerpt || content[0] || "",
+    };
+}
 
 export default function Insights() {
+    const [insights, setInsights] = useState([]);
     const [visibleCount, setVisibleCount] = useState(6);
 
-    const visiblePosts = insightsData.slice(0, visibleCount);
-    const hasMore = visibleCount < insightsData.length;
+    useEffect(() => {
+        let cancelled = false;
+
+        axios
+            .get(`${API_BASE_URL}/public/insights`, {
+                params: { page: 1, limit: 50, sortBy: "displayOrder", sortOrder: "asc" },
+            })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                setInsights(items.map(mapInsight));
+            })
+            .catch(() => {
+                if (!cancelled) setInsights([]);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const visiblePosts = insights.slice(0, visibleCount);
+    const hasMore = visibleCount < insights.length;
 
     // Group posts into alternating 3-card bento blocks
     const blocks = [];

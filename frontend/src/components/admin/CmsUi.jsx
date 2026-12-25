@@ -4,10 +4,13 @@ const STATUS_STYLES = {
     published: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
     open: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
     active: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    visible: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    unhidden: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
     draft: "bg-amber-500/15 text-amber-300 border-amber-500/30",
     closed: "bg-red-500/15 text-red-300 border-red-500/30",
     archived: "bg-neutral-700/40 text-neutral-300 border-neutral-600/40",
     inactive: "bg-neutral-700/40 text-neutral-300 border-neutral-600/40",
+    hidden: "bg-neutral-700/40 text-neutral-300 border-neutral-600/40",
 };
 
 export function StatusBadge({ status }) {

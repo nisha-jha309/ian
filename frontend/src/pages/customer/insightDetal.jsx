@@ -1,11 +1,42 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import axios from "axios";
 import { ArrowLeft } from "lucide-react";
-import { insightsData } from "../../data/insightsData";
+import { resolveMediaUrl } from "../../api/adminApi";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+function formatInsightDate(value) {
+    if (!value) return "";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+}
+
+function mapInsight(item) {
+    if (!item) return null;
+    return {
+        id: item._id || item.slug,
+        slug: item.slug || "",
+        title: item.title || "",
+        category: item.category || "",
+        date: formatInsightDate(item.publishedAt || item.createdAt),
+        readTime: item.readTime || "",
+        author: item.author || "",
+        image: resolveMediaUrl(item.coverImage),
+        content: Array.isArray(item.content) ? item.content : [],
+    };
+}
 
 export default function InsightDetail() {
     const { slug } = useParams();
-    const post = insightsData.find((item) => item.slug === slug);
+    const [post, setPost] = useState(null);
+    const [loading, setLoading] = useState(true);
 
     const [formData, setFormData] = useState({
         fullName: "",
@@ -20,6 +51,25 @@ export default function InsightDetail() {
     useEffect(() => {
         window.scrollTo(0, 0);
         setSubmitted(false);
+        let cancelled = false;
+        setLoading(true);
+
+        axios
+            .get(`${API_BASE_URL}/public/insights/${encodeURIComponent(slug || "")}`)
+            .then(({ data }) => {
+                if (cancelled) return;
+                setPost(mapInsight(data?.data));
+            })
+            .catch(() => {
+                if (!cancelled) setPost(null);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
     }, [slug]);
 
     const handleChange = (e) => {
@@ -42,6 +92,23 @@ export default function InsightDetail() {
             saveInfo: false,
         });
     };
+
+    if (loading) {
+        return (
+            <main className="min-h-[60vh] w-full bg-white font-['Inter',sans-serif] text-[#111111]">
+                <div className="w-full bg-[#111111]">
+                    <div className="mx-auto w-full max-w-[1820px] px-4 py-6 sm:px-6 sm:py-8 md:px-10 lg:px-16 lg:py-10 xl:px-[100px]">
+                        <Link
+                            to="/insights"
+                            className="inline-block font-['Outfit',sans-serif] text-[44px] leading-none font-semibold tracking-tight text-[#FECC00] uppercase sm:text-[68px] md:text-[84px] lg:text-[104px] xl:text-[124px]"
+                        >
+                            INSIGHTS
+                        </Link>
+                    </div>
+                </div>
+            </main>
+        );
+    }
 
     if (!post) {
         return (
