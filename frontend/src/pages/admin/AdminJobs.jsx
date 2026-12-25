@@ -22,13 +22,14 @@ import {
 } from "../../components/admin/CmsUi";
 
 const DEPARTMENTS = [
-    "Client Partnership",
-    "Creative",
-    "Managed Services",
-    "Program Delivery",
-    "Strategy",
-    "Talent",
-    "Technology & Data",
+    "360 Media",
+    "Advertising Services",
+    "Advisory & Consulting",
+    "Design & Content",
+    "Marketing Transformation",
+    "Performance Marketing",
+    "Platform Creation & MarTech",
+    "Search Growth Systems",
 ];
 const EMPLOYMENT_TYPES = ["full-time", "part-time", "contract", "internship", "remote"];
 const APPLICATION_STATUSES = ["open", "closed"];
@@ -38,7 +39,7 @@ const EMPTY_FORM = {
     slug: "",
     shortDescription: "",
     location: "",
-    department: "Creative",
+    department: "Advertising Services",
     experience: "",
     employmentType: "full-time",
     aboutRole: "",
@@ -208,7 +209,7 @@ export default function AdminJobs() {
             slug: item.slug || "",
             shortDescription: item.shortDescription || "",
             location: item.location || "",
-            department: item.department || "Creative",
+            department: item.department || "Advertising Services",
             experience: item.experience || "",
             employmentType: item.employmentType || "full-time",
             aboutRole: item.aboutRole || "",

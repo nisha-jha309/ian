@@ -1,31 +1,59 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 const departments = [
     "All",
-    "Client Partnership",
-    "Creative",
-    "Managed Services",
-    "Program Delivery",
-    "Strategy",
-    "Talent",
-    "Technology & Data",
-];
-
-const jobs = [
-    { id: 1, title: "Sales Operations Manager", department: "Client Partnership" },
-    { id: 2, title: "Sales Executive", department: "Creative" },
-    { id: 3, title: "Sales Lead (Global SMEs + Enterprise)", department: "Creative" },
-    { id: 4, title: "Strategy & Planning Manager", department: "Strategy" },
-    { id: 5, title: "UX Designer", department: "Strategy" },
-    { id: 6, title: "Performance Marketing Manager", department: "Strategy" },
-    { id: 7, title: "Manager – Creative Technology", department: "Technology & Data" },
-    { id: 8, title: "Data Analyst / BI Specialist", department: "Technology & Data" },
-    { id: 9, title: "CRM & Lifecycle Marketing Specialist", department: "Technology & Data" },
+    "360 Media",
+    "Advertising Services",
+    "Advisory & Consulting",
+    "Design & Content",
+    "Marketing Transformation",
+    "Performance Marketing",
+    "Platform Creation & MarTech",
+    "Search Growth Systems",
 ];
 
 export default function OpenPositionsSection() {
+    const [jobs, setJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [selectedDept, setSelectedDept] = useState("All");
+
+    useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+
+        axios
+            .get(`${API_BASE_URL}/public/jobs`, {
+                params: { page: 1, limit: 50, sortBy: "displayOrder", sortOrder: "asc" },
+            })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const items = Array.isArray(data?.items) ? data.items : [];
+                setJobs(
+                    items.map((item) => ({
+                        id: item._id || item.slug,
+                        slug: item.slug || "",
+                        title: item.title || "",
+                        department: item.department || "",
+                        applicationStatus: item.applicationStatus || "open",
+                    }))
+                );
+            })
+            .catch(() => {
+                if (!cancelled) setJobs([]);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const filteredJobs =
         selectedDept === "All"
@@ -55,8 +83,8 @@ export default function OpenPositionsSection() {
                                 type="button"
                                 onClick={() => setSelectedDept(dept)}
                                 className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition-colors duration-200 sm:px-5 sm:py-2 ${isActive
-                                        ? "bg-[#111111] text-white"
-                                        : "bg-[#F3F3F3] text-[#444444] hover:bg-[#FECC00] hover:text-[#111111]"
+                                    ? "bg-[#111111] text-white"
+                                    : "bg-[#F3F3F3] text-[#444444] hover:bg-[#FECC00] hover:text-[#111111]"
                                     }`}
                             >
                                 {dept}
@@ -67,7 +95,11 @@ export default function OpenPositionsSection() {
 
                 {/* Job Cards List */}
                 <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:gap-4">
-                    {filteredJobs.length > 0 ? (
+                    {loading ? (
+                        <div className="rounded-xl bg-[#F5F3EE] px-6 py-10 text-center text-sm text-[#666666]">
+                            Loading open roles…
+                        </div>
+                    ) : filteredJobs.length > 0 ? (
                         filteredJobs.map((job) => (
                             <div
                                 key={job.id}
@@ -82,17 +114,25 @@ export default function OpenPositionsSection() {
                                     </p>
                                 </div>
 
-                                <Link
-                                    to={`/careers/apply/${job.id}`}
-                                    className="inline-flex w-fit shrink-0 items-center font-['Outfit',sans-serif] text-xs font-semibold text-[#111111] underline underline-offset-4 transition-colors duration-200 group-hover:text-[#B89300] sm:text-sm"
-                                >
-                                    Apply Now
-                                </Link>
+                                {job.applicationStatus === "closed" ? (
+                                    <span className="inline-flex w-fit shrink-0 items-center font-['Outfit',sans-serif] text-xs font-semibold text-[#888888] sm:text-sm">
+                                        Closed
+                                    </span>
+                                ) : (
+                                    <Link
+                                        to={`/careers/apply/${job.slug}`}
+                                        className="inline-flex w-fit shrink-0 items-center font-['Outfit',sans-serif] text-xs font-semibold text-[#111111] underline underline-offset-4 transition-colors duration-200 group-hover:text-[#B89300] sm:text-sm"
+                                    >
+                                        Apply Now
+                                    </Link>
+                                )}
                             </div>
                         ))
                     ) : (
                         <div className="rounded-xl bg-[#F5F3EE] px-6 py-10 text-center text-sm text-[#666666]">
-                            No open roles in {selectedDept} right now. Check back soon!
+                            {selectedDept === "All"
+                                ? "No open roles right now. Check back soon!"
+                                : `No open roles in ${selectedDept} right now. Check back soon!`}
                         </div>
                     )}
                 </div>
