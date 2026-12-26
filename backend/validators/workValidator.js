@@ -28,6 +28,14 @@ const mediaUrlArrayField = z
     .optional()
     .default([]);
 
+const displayOrderField = z
+    .coerce.number({
+        invalid_type_error: "Display order must be a positive integer.",
+    })
+    .int("Display order must be a positive integer.")
+    .min(1, "Display order must be a positive integer (1 or greater).")
+    .max(1000000, "Display order is too large.");
+
 const optionalSlugField = z
     .string()
     .trim()
@@ -70,6 +78,8 @@ export const createWorkSchema = z
         category: z.enum(WORK_CATEGORIES),
         industry: z.string().trim().max(120).optional().default(""),
         isKeyProject: z.boolean().optional().default(false),
+        displayOrder: displayOrderField.optional(),
+        isActive: z.boolean().optional().default(true),
         video: optionalSafeMediaField,
         image: safeMediaField.min(1, "Image URL or path is required."),
         featuredVisual: optionalSafeMediaField,

@@ -343,7 +343,7 @@ export default function AdminInsights() {
                                 onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                             />
                             <label htmlFor="insight-visible" className="text-sm text-neutral-300">
-                                Visible on public website (uncheck to hide)
+                                Unhide (visible on public website)
                             </label>
                         </div>
                         <div className="sm:col-span-2">
@@ -466,7 +466,7 @@ export default function AdminInsights() {
                             setPage(1);
                         }}
                     >
-                        <option value="">All visibility</option>
+                        <option value="">All statuses</option>
                         <option value="true">Unhidden</option>
                         <option value="false">Hidden</option>
                     </select>
@@ -487,7 +487,7 @@ export default function AdminInsights() {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b border-neutral-800 text-xs text-neutral-400 uppercase">
                                 <tr>
-                                    <th className="py-3 pr-4">Order</th>
+                                    <th className="py-3 pr-4">Display Order</th>
                                     <th className="py-3 pr-4">Title</th>
                                     <th className="py-3 pr-4">Category</th>
                                     <th className="py-3 pr-4">Author</th>
@@ -511,7 +511,7 @@ export default function AdminInsights() {
                                                 <StatusBadge status={item.status} />
                                             </td>
                                             <td className="py-3 pr-4">
-                                                <StatusBadge status={isVisible ? "visible" : "hidden"} />
+                                                <StatusBadge status={isVisible ? "unhidden" : "hidden"} />
                                             </td>
                                             <td className="py-3 text-right">
                                                 <div className="inline-flex items-center gap-1.5">

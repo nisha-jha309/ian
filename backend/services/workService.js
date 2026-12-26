@@ -19,13 +19,28 @@ const WORK_MEDIA_CONFIG = {
 };
 
 const WORK_FIELDS_PROJECTION =
-    "title description slug category industry isKeyProject video image featuredVisual posters eventBanners result testimonial highlights summaryPoints createdAt updatedAt";
+    "title description slug category industry isKeyProject displayOrder isActive video image featuredVisual posters eventBanners result testimonial highlights summaryPoints createdAt updatedAt";
 
 const PUBLIC_LIST_PROJECTION =
-    "title description slug category industry isKeyProject video image featuredVisual posters eventBanners result testimonial highlights summaryPoints";
+    "title description slug category industry isKeyProject displayOrder video image featuredVisual posters eventBanners result testimonial highlights summaryPoints";
 
-function handleDuplicateSlug(error) {
+function handleDuplicateKey(error, displayOrder) {
     if (error?.code === 11000) {
+        const keyPattern = error.keyPattern || {};
+        if (
+            keyPattern.displayOrder !== undefined ||
+            String(error.message || "").includes("displayOrder")
+        ) {
+            const label =
+                displayOrder !== undefined
+                    ? `Display order ${displayOrder}`
+                    : "This display order";
+            throw new AppError(
+                `${label} is already assigned to another work. Please choose a unique positive integer.`,
+                409,
+                "DUPLICATE_DISPLAY_ORDER"
+            );
+        }
         throw new AppError(
             "A work record with this slug already exists.",
             409,
@@ -35,6 +50,15 @@ function handleDuplicateSlug(error) {
     throw error;
 }
 
+async function getNextDisplayOrder() {
+    const highest = await Work.findOne({})
+        .sort({ displayOrder: -1 })
+        .select("displayOrder")
+        .lean();
+    const current = Number(highest?.displayOrder);
+    return Number.isInteger(current) && current >= 1 ? current + 1 : 1;
+}
+
 export async function createWork(data) {
     const slug = data.slug ? slugify(data.slug) : slugify(data.title);
     if (!slug) {
@@ -42,6 +66,20 @@ export async function createWork(data) {
             "A valid slug could not be generated from the title.",
             400,
             "INVALID_SLUG"
+        );
+    }
+
+    const displayOrder =
+        data.displayOrder !== undefined
+            ? data.displayOrder
+            : await getNextDisplayOrder();
+
+    const conflict = await Work.exists({ displayOrder });
+    if (conflict) {
+        throw new AppError(
+            `Display order ${displayOrder} is already assigned to another work. Please choose a unique positive integer.`,
+            409,
+            "DUPLICATE_DISPLAY_ORDER"
         );
     }
 
@@ -78,6 +116,8 @@ export async function createWork(data) {
             category: data.category,
             industry: data.industry ?? "",
             isKeyProject: data.isKeyProject ?? false,
+            displayOrder,
+            isActive: data.isActive ?? true,
             video,
             image,
             featuredVisual,
@@ -97,20 +137,30 @@ export async function createWork(data) {
             publicOnly: false,
         });
     } catch (error) {
-        handleDuplicateSlug(error);
+        handleDuplicateKey(error, displayOrder);
     }
 }
 
 export async function listWorks(query, { publicOnly = false } = {}) {
-    const { page, limit, skip, search, sort } = parseListQuery(query, {
-        allowedSortFields: ["title", "createdAt", "updatedAt"],
-        defaultSortBy: "createdAt",
-        defaultSortOrder: "desc",
+    const { page, limit, skip, search, sort, sortBy } = parseListQuery(query, {
+        allowedSortFields: ["title", "displayOrder", "createdAt", "updatedAt"],
+        defaultSortBy: "displayOrder",
+        defaultSortOrder: "asc",
         maxLimit: 50,
         defaultLimit: 12,
     });
 
+    const effectiveSort =
+        sortBy === "displayOrder" ? { ...sort, createdAt: -1 } : sort;
+
     const filter = {};
+    if (publicOnly) {
+        filter.isActive = { $ne: false };
+    } else if (query?.isActive === "true") {
+        filter.isActive = { $ne: false };
+    } else if (query?.isActive === "false") {
+        filter.isActive = false;
+    }
 
     if (
         typeof query?.category === "string" &&
@@ -141,7 +191,7 @@ export async function listWorks(query, { publicOnly = false } = {}) {
 
     const [items, total] = await Promise.all([
         Work.find(filter, projection)
-            .sort(sort)
+            .sort(effectiveSort)
             .skip(skip)
             .limit(limit)
             .lean(),
@@ -172,7 +222,7 @@ export async function getWorkById(id) {
 
 export async function getPublishedWorkBySlug(slug) {
     const normalized = slugify(slug);
-    const work = await Work.findOne({ slug: normalized })
+    const work = await Work.findOne({ slug: normalized, isActive: { $ne: false } })
         .select(PUBLIC_LIST_PROJECTION)
         .lean();
     if (!work) {
@@ -228,6 +278,20 @@ export async function updateWork(id, data) {
         });
     }
 
+    if (updates.displayOrder !== undefined) {
+        const conflict = await Work.exists({
+            displayOrder: updates.displayOrder,
+            _id: { $ne: id },
+        });
+        if (conflict) {
+            throw new AppError(
+                `Display order ${updates.displayOrder} is already assigned to another work. Please choose a unique positive integer.`,
+                409,
+                "DUPLICATE_DISPLAY_ORDER"
+            );
+        }
+    }
+
     try {
         const updated = await Work.findByIdAndUpdate(
             id,
@@ -245,7 +309,7 @@ export async function updateWork(id, data) {
             publicOnly: false,
         });
     } catch (error) {
-        handleDuplicateSlug(error);
+        handleDuplicateKey(error, updates.displayOrder);
     }
 }
 

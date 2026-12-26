@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { adminCmsApi, resolveMediaUrl } from "../../api/adminApi";
 import MediaPicker from "../../components/admin/media/MediaPicker";
 import {
     ConfirmDeleteModal,
     PaginationBar,
+    StatusBadge,
     inputClass,
     labelClass,
 } from "../../components/admin/CmsUi";
@@ -20,6 +21,8 @@ const EMPTY_FORM = {
     category: "Campaigns",
     industry: "",
     isKeyProject: false,
+    displayOrder: "",
+    isActive: true,
     video: "",
     image: "",
     featuredVisual: "",
@@ -38,6 +41,7 @@ export default function AdminWorks() {
     const [search, setSearch] = useState("");
     const [categoryFilter, setCategoryFilter] = useState("");
     const [keyProjectFilter, setKeyProjectFilter] = useState("");
+    const [statusFilter, setStatusFilter] = useState("");
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -49,6 +53,8 @@ export default function AdminWorks() {
     const [saving, setSaving] = useState(false);
     const [formError, setFormError] = useState("");
 
+    const [togglingId, setTogglingId] = useState(null);
+
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState("");
@@ -57,10 +63,11 @@ export default function AdminWorks() {
         setLoading(true);
         setError("");
         try {
-            const params = { page, limit: 10 };
+            const params = { page, limit: 10, sortBy: "displayOrder", sortOrder: "asc" };
             if (search.trim()) params.search = search.trim();
             if (categoryFilter) params.category = categoryFilter;
             if (keyProjectFilter) params.isKeyProject = keyProjectFilter;
+            if (statusFilter) params.isActive = statusFilter;
             const { data } = await adminCmsApi.works.list(params);
             setItems(data.items || []);
             setPagination(data.pagination || null);
@@ -69,7 +76,7 @@ export default function AdminWorks() {
         } finally {
             setLoading(false);
         }
-    }, [page, search, categoryFilter, keyProjectFilter]);
+    }, [page, search, categoryFilter, keyProjectFilter, statusFilter]);
 
     useEffect(() => {
         loadWorks();
@@ -91,6 +98,8 @@ export default function AdminWorks() {
             category: item.category || "Campaigns",
             industry: item.industry || "",
             isKeyProject: Boolean(item.isKeyProject),
+            displayOrder: item.displayOrder ?? "",
+            isActive: item.isActive !== false,
             video: item.video || "",
             image: item.image || "",
             featuredVisual: item.featuredVisual || "",
@@ -175,12 +184,24 @@ export default function AdminWorks() {
             return;
         }
 
+        let displayOrder;
+        if (form.displayOrder !== "" && form.displayOrder !== null && form.displayOrder !== undefined) {
+            const parsedOrder = Number(form.displayOrder);
+            if (!Number.isInteger(parsedOrder) || parsedOrder < 1) {
+                setFormError("Display order must be a positive integer (1 or greater).");
+                setSaving(false);
+                return;
+            }
+            displayOrder = parsedOrder;
+        }
+
         const payload = {
             title: form.title.trim(),
             description: form.description.trim(),
             category: form.category,
             industry: form.industry.trim(),
             isKeyProject: Boolean(form.isKeyProject),
+            isActive: Boolean(form.isActive),
             video: typeof form.video === "string" ? form.video.trim() : "",
             image: imageValue,
             featuredVisual:
@@ -199,6 +220,7 @@ export default function AdminWorks() {
                 description: s.description.trim(),
             })),
         };
+        if (displayOrder !== undefined) payload.displayOrder = displayOrder;
         if (form.slug.trim()) payload.slug = form.slug.trim();
 
         try {
@@ -215,6 +237,27 @@ export default function AdminWorks() {
             setFormError(err.response?.data?.message || "Failed to save work.");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleToggleVisibility = async (item) => {
+        setTogglingId(item._id);
+        setError("");
+        setFeedback("");
+        try {
+            const currentlyVisible = item.isActive !== false;
+            const nextState = !currentlyVisible;
+            await adminCmsApi.works.update(item._id, { isActive: nextState });
+            setFeedback(
+                nextState
+                    ? `${item.title} is now visible (unhidden).`
+                    : `${item.title} has been hidden.`
+            );
+            loadWorks();
+        } catch (err) {
+            setError(err.response?.data?.message || "Failed to update work status.");
+        } finally {
+            setTogglingId(null);
         }
     };
 
@@ -327,18 +370,48 @@ export default function AdminWorks() {
                                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                             />
                         </div>
-                        <div className="flex items-center gap-2 sm:col-span-2">
-                            <input
-                                id="work-key-project"
-                                type="checkbox"
-                                checked={form.isKeyProject}
-                                onChange={(e) =>
-                                    setForm({ ...form, isKeyProject: e.target.checked })
-                                }
-                            />
-                            <label htmlFor="work-key-project" className="text-sm text-neutral-300">
-                                Is Key Project
+                        <div>
+                            <label htmlFor="work-order" className={labelClass}>
+                                Display Order (unique positive integer, auto if blank)
                             </label>
+                            <input
+                                id="work-order"
+                                type="number"
+                                min={1}
+                                step={1}
+                                className={inputClass}
+                                value={form.displayOrder}
+                                onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+                                placeholder="1"
+                            />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-6 pt-5">
+                            <div className="flex items-center gap-2">
+                                <input
+                                    id="work-key-project"
+                                    type="checkbox"
+                                    checked={form.isKeyProject}
+                                    onChange={(e) =>
+                                        setForm({ ...form, isKeyProject: e.target.checked })
+                                    }
+                                />
+                                <label htmlFor="work-key-project" className="text-sm text-neutral-300">
+                                    Is Key Project
+                                </label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    id="work-active"
+                                    type="checkbox"
+                                    checked={form.isActive}
+                                    onChange={(e) =>
+                                        setForm({ ...form, isActive: e.target.checked })
+                                    }
+                                />
+                                <label htmlFor="work-active" className="text-sm text-neutral-300">
+                                    Unhide (visible on public website)
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -682,6 +755,18 @@ export default function AdminWorks() {
                         <option value="true">Key projects</option>
                         <option value="false">Standard projects</option>
                     </select>
+                    <select
+                        className={`${inputClass} sm:w-44`}
+                        value={statusFilter}
+                        onChange={(e) => {
+                            setStatusFilter(e.target.value);
+                            setPage(1);
+                        }}
+                    >
+                        <option value="">All statuses</option>
+                        <option value="true">Unhidden</option>
+                        <option value="false">Hidden</option>
+                    </select>
                 </div>
 
                 {error && (
@@ -702,66 +787,98 @@ export default function AdminWorks() {
                                     <th className="py-3 pr-4">Image</th>
                                     <th className="py-3 pr-4">Title</th>
                                     <th className="py-3 pr-4">Category</th>
-                                    <th className="py-3 pr-4">Industry</th>
+                                    <th className="py-3 pr-4">Display Order</th>
                                     <th className="py-3 pr-4">Key Project</th>
+                                    <th className="py-3 pr-4">Status</th>
                                     <th className="py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-neutral-800">
-                                {items.map((item) => (
-                                    <tr key={item._id} className="hover:bg-white/[0.02]">
-                                        <td className="py-3 pr-4">
-                                            <img
-                                                src={resolveMediaUrl(item.imageUrl || item.image)}
-                                                alt={item.title}
-                                                className="h-10 w-16 rounded-md border border-neutral-800 object-cover"
-                                            />
-                                        </td>
-                                        <td className="py-3 pr-4 font-medium text-white">
-                                            {item.title}
-                                        </td>
-                                        <td className="py-3 pr-4 text-neutral-300">
-                                            {item.category}
-                                        </td>
-                                        <td className="py-3 pr-4 text-neutral-400">
-                                            {item.industry || "—"}
-                                        </td>
-                                        <td className="py-3 pr-4">
-                                            <span
-                                                className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                                                    item.isKeyProject
-                                                        ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                                                        : "border-neutral-700 bg-neutral-800/60 text-neutral-400"
-                                                }`}
-                                            >
-                                                {item.isKeyProject ? "Yes" : "No"}
-                                            </span>
-                                        </td>
-                                        <td className="py-3 text-right">
-                                            <div className="inline-flex items-center gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openEdit(item)}
-                                                    className="cursor-pointer rounded-md border border-neutral-700 p-1.5 text-neutral-300 hover:bg-neutral-800"
-                                                    title="Edit"
+                                {items.map((item) => {
+                                    const isVisible = item.isActive !== false;
+                                    return (
+                                        <tr key={item._id} className="hover:bg-white/[0.02]">
+                                            <td className="py-3 pr-4">
+                                                <img
+                                                    src={resolveMediaUrl(item.imageUrl || item.image)}
+                                                    alt={item.title}
+                                                    className="h-10 w-16 rounded-md border border-neutral-800 object-cover"
+                                                />
+                                            </td>
+                                            <td className="py-3 pr-4 font-medium text-white">
+                                                {item.title}
+                                            </td>
+                                            <td className="py-3 pr-4 text-neutral-300">
+                                                {item.category}
+                                            </td>
+                                            <td className="py-3 pr-4 text-neutral-300">
+                                                {item.displayOrder ?? "-"}
+                                            </td>
+                                            <td className="py-3 pr-4">
+                                                <span
+                                                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                                                        item.isKeyProject
+                                                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                                                            : "border-neutral-700 bg-neutral-800/60 text-neutral-400"
+                                                    }`}
                                                 >
-                                                    <Pencil className="h-3.5 w-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setDeleteError("");
-                                                        setDeleteTarget(item);
-                                                    }}
-                                                    className="cursor-pointer rounded-md border border-red-500/30 p-1.5 text-red-300 hover:bg-red-500/15"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                                    {item.isKeyProject ? "Yes" : "No"}
+                                                </span>
+                                            </td>
+                                            <td className="py-3 pr-4">
+                                                <StatusBadge
+                                                    status={isVisible ? "unhidden" : "hidden"}
+                                                />
+                                            </td>
+                                            <td className="py-3 text-right">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openEdit(item)}
+                                                        className="cursor-pointer rounded-md border border-neutral-700 p-1.5 text-neutral-300 hover:bg-neutral-800"
+                                                        title="Edit"
+                                                    >
+                                                        <Pencil className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={togglingId === item._id}
+                                                        onClick={() => handleToggleVisibility(item)}
+                                                        className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition disabled:opacity-50 ${
+                                                            isVisible
+                                                                ? "border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
+                                                                : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15"
+                                                        }`}
+                                                        title={isVisible ? "Hide" : "Unhide"}
+                                                    >
+                                                        {isVisible ? (
+                                                            <>
+                                                                <EyeOff className="h-3.5 w-3.5" />
+                                                                Hide
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Eye className="h-3.5 w-3.5" />
+                                                                Unhide
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setDeleteError("");
+                                                            setDeleteTarget(item);
+                                                        }}
+                                                        className="cursor-pointer rounded-md border border-red-500/30 p-1.5 text-red-300 hover:bg-red-500/15"
+                                                        title="Delete"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

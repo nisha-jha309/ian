@@ -65,6 +65,23 @@ const workSchema = new mongoose.Schema(
             default: false,
             index: true,
         },
+        displayOrder: {
+            type: Number,
+            required: true,
+            min: 1,
+            default: 1,
+            index: true,
+            validate: {
+                validator: Number.isInteger,
+                message: "Display order must be a positive integer.",
+            },
+        },
+        isActive: {
+            type: Boolean,
+            required: true,
+            default: true,
+            index: true,
+        },
         video: {
             type: String,
             trim: true,
@@ -119,6 +136,7 @@ const workSchema = new mongoose.Schema(
     }
 );
 
+workSchema.index({ isActive: 1, displayOrder: 1, createdAt: -1 });
 workSchema.index({ createdAt: -1 });
 workSchema.index({ title: 1 });
 

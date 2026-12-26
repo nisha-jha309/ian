@@ -5,7 +5,8 @@ import {
     Pencil,
     Trash2,
     AlertCircle,
-    Power,
+    Eye,
+    EyeOff,
     Bold,
     Italic,
     Underline,
@@ -297,8 +298,8 @@ export default function AdminJobs() {
             await adminCmsApi.jobs.update(item._id, { isActive: nextState });
             setFeedback(
                 nextState
-                    ? `${item.title} is now active.`
-                    : `${item.title} has been deactivated.`
+                    ? `${item.title} is now visible (unhidden).`
+                    : `${item.title} has been hidden.`
             );
             loadJobs();
         } catch (err) {
@@ -519,7 +520,7 @@ export default function AdminJobs() {
                                 onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                             />
                             <label htmlFor="job-active" className="text-sm text-neutral-300">
-                                Is Active (visible publicly)
+                                Unhide (visible on public website)
                             </label>
                         </div>
                     </div>
@@ -580,9 +581,9 @@ export default function AdminJobs() {
                             setPage(1);
                         }}
                     >
-                        <option value="">All visibility</option>
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
+                        <option value="">All statuses</option>
+                        <option value="true">Unhidden</option>
+                        <option value="false">Hidden</option>
                     </select>
                     <select
                         className={inputClass}
@@ -631,8 +632,8 @@ export default function AdminJobs() {
                                     <th className="py-3 pr-4">Title</th>
                                     <th className="py-3 pr-4">Department</th>
                                     <th className="py-3 pr-4">Location</th>
-                                    <th className="py-3 pr-4">Order</th>
-                                    <th className="py-3 pr-4">Visibility</th>
+                                    <th className="py-3 pr-4">Display Order</th>
+                                    <th className="py-3 pr-4">Status</th>
                                     <th className="py-3 pr-4">Applications</th>
                                     <th className="py-3 text-right">Actions</th>
                                 </tr>
@@ -658,7 +659,7 @@ export default function AdminJobs() {
                                         </td>
                                         <td className="py-3 pr-4">
                                             <StatusBadge
-                                                status={item.isActive ? "active" : "inactive"}
+                                                status={item.isActive ? "unhidden" : "hidden"}
                                             />
                                         </td>
                                         <td className="py-3 pr-4">
@@ -683,10 +684,19 @@ export default function AdminJobs() {
                                                             ? "border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
                                                             : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15"
                                                     }`}
-                                                    title={item.isActive ? "Deactivate" : "Activate"}
+                                                    title={item.isActive ? "Hide" : "Unhide"}
                                                 >
-                                                    <Power className="h-3.5 w-3.5" />
-                                                    {item.isActive ? "Deactivate" : "Activate"}
+                                                    {item.isActive ? (
+                                                        <>
+                                                            <EyeOff className="h-3.5 w-3.5" />
+                                                            Hide
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Eye className="h-3.5 w-3.5" />
+                                                            Unhide
+                                                        </>
+                                                    )}
                                                 </button>
                                                 <button
                                                     type="button"

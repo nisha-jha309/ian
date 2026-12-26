@@ -300,8 +300,8 @@ export default function AdminEvents() {
             await adminCmsApi.events.update(item._id, { isActive: nextState });
             setFeedback(
                 nextState
-                    ? `${item.name} is now visible on the website.`
-                    : `${item.name} is now hidden from the website.`
+                    ? `${item.name} is now visible (unhidden).`
+                    : `${item.name} has been hidden.`
             );
             loadEvents();
         } catch (err) {
@@ -440,7 +440,7 @@ export default function AdminEvents() {
                                 }
                             />
                             <label htmlFor="event-active" className="text-sm text-neutral-300">
-                                Visible on public website (uncheck to hide)
+                                Unhide (visible on public website)
                             </label>
                         </div>
                     </div>
@@ -685,8 +685,8 @@ export default function AdminEvents() {
                             setPage(1);
                         }}
                     >
-                        <option value="">All visibility</option>
-                        <option value="true">Visible</option>
+                        <option value="">All statuses</option>
+                        <option value="true">Unhidden</option>
                         <option value="false">Hidden</option>
                     </select>
                 </div>
@@ -706,11 +706,11 @@ export default function AdminEvents() {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b border-neutral-800 text-xs text-neutral-400 uppercase">
                                 <tr>
-                                    <th className="py-3 pr-4">Order</th>
+                                    <th className="py-3 pr-4">Display Order</th>
                                     <th className="py-3 pr-4">Name</th>
                                     <th className="py-3 pr-4">Banners</th>
                                     <th className="py-3 pr-4">Summary Points</th>
-                                    <th className="py-3 pr-4">Visibility</th>
+                                    <th className="py-3 pr-4">Status</th>
                                     <th className="py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -733,7 +733,7 @@ export default function AdminEvents() {
                                         </td>
                                         <td className="py-3 pr-4">
                                             <StatusBadge
-                                                status={item.isActive ? "active" : "inactive"}
+                                                status={item.isActive ? "unhidden" : "hidden"}
                                             />
                                         </td>
                                         <td className="py-3 text-right">
